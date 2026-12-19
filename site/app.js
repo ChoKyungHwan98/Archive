@@ -524,11 +524,17 @@ function buildControls() {
     moveIndicator($('[data-chip-indicator]'), $('.chip[aria-selected="true"]'));
     moveIndicator($('.seg-indicator'), $('.seg-btn[aria-checked="true"]'));
   }, { passive: true });
-  // 글꼴이 늦게 오면 칩 너비가 바뀌어서 다시 맞춰요.
-  document.fonts?.ready.then(() => {
+  // 글꼴이 늦게 오거나 화면 크기가 바뀌면 칩 너비가 바뀌어서, 크기가 바뀔 때마다 다시 맞춰요.
+  const realign = () => {
     moveIndicator($('[data-chip-indicator]'), $('.chip[aria-selected="true"]'));
     moveIndicator($('.seg-indicator'), $('.seg-btn[aria-checked="true"]'));
-  });
+  };
+  if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(() => requestAnimationFrame(realign));
+    for (const node of [...$$('.chip', chips), ...$$('.seg-btn', seg)]) ro.observe(node);
+  }
+  document.fonts?.ready.then(realign);
+  document.fonts?.addEventListener?.('loadingdone', realign);
 }
 
 /* ---------------- 자세히 보기 ---------------- */

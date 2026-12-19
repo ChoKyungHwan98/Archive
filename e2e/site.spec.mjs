@@ -76,6 +76,14 @@ test('분류와 종류로 거른다', async ({ page }) => {
   await page.locator('.chip[data-cat="motion"]').click();
   await expect(page.locator('.card')).toHaveCount(motion.count);
   await expect(page).toHaveURL(/cat=motion/);
+  // 선택 표시가 고른 칩 자리에 정확히 와 있어야 해요.
+  await page.waitForTimeout(700);
+  const gap = await page.evaluate(() => {
+    const a = document.querySelector('.chip[aria-selected="true"]').getBoundingClientRect();
+    const b = document.querySelector('[data-chip-indicator]').getBoundingClientRect();
+    return Math.max(Math.abs(a.left - b.left), Math.abs(a.width - b.width));
+  });
+  expect(gap).toBeLessThan(2);
   await page.locator('.seg-btn[data-type="post"]').click();
   await expect(page.locator('.card')).toHaveCount(data.entries.filter((e) => e.category === 'motion' && e.type === 'post').length);
   await page.locator('[data-reset]').click();
