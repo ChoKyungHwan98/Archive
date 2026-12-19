@@ -1,0 +1,60 @@
+# 자료와 사이트를 검사해요. 모든 push와 PR에서 돌아요.
+# 자료 형식 검사 → 단위 테스트 → README 목록 확인 → 사이트 만들기 → 실제 브라우저로 화면 검사
+name: 검사
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 자료 형식 검사
+        run: npm run validate
+
+      - name: 단위 테스트
+        run: npm test
+
+      - name: README 목록이 최신인지 확인
+        run: npm run sync -- --check
+
+      - name: 사이트 만들기
+        run: npm run build
+
+      - name: 브라우저 설치
+        run: npx playwright install --with-deps chromium
+
+      - name: 화면 검사 (데스크톱, 휴대폰, 움직임 줄이기)
+        run: npm run e2e
+        env:
+          CI: 'true'
+
+      - name: 화면 사진과 결과 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14

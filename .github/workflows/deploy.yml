@@ -1,0 +1,65 @@
+# 사이트를 만들어 GitHub Pages에 올려요.
+# - main에 push할 때
+# - 매주 월요일 오전 9시(한국 시간): 링크 상태와 별 수를 다시 확인해서 새로 올려요
+# - Actions 탭에서 직접 실행할 때
+# 자료에 오류가 있으면 올리지 않고 멈춰요. 그때는 예전 사이트가 그대로 남아요.
+name: 사이트 배포
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 자료 형식 검사
+        run: npm run validate
+
+      - name: 단위 테스트
+        run: npm test
+
+      - name: 사이트 만들기 (링크 상태, 별 수 포함)
+        run: npm run build:online
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Pages에 올리기
+        id: deployment
+        uses: actions/deploy-pages@v4
