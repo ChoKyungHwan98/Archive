@@ -29,8 +29,19 @@ test('첫 화면: 카드와 분류가 모두 나오고 오류가 없다', async 
   await expect(page.locator('.group')).toHaveCount(data.categories.filter((c) => c.count > 0).length);
   await expect(page.locator('[data-result-count]')).toContainText(`${TOTAL}개`);
   // 가로로 넘치는 부분이 없어야 해요.
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(1);
+  // 휴대폰에서는 넘치는 요소가 있으면 화면 전체가 넓어지기 때문에, 기기 화면 너비와 비교해요.
+  const vw = page.viewportSize().width;
+  const widths = await page.evaluate(() => ({
+    doc: document.documentElement.scrollWidth,
+    inner: window.innerWidth,
+    wide: [...document.querySelectorAll('body *')]
+      .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > document.documentElement.clientWidth + 1 && !el.closest('.chips, .marquee, .sheet'); })
+      .slice(0, 5)
+      .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`),
+  }));
+  expect(widths.inner, '화면 너비가 기기보다 넓어졌어요').toBeLessThanOrEqual(vw);
+  expect(widths.doc).toBeLessThanOrEqual(vw + 1);
+  expect(widths.wide, '화면 밖으로 넘치는 요소').toEqual([]);
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-1-hero.png` });
   await page.locator('#results').scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 300);
@@ -46,11 +57,11 @@ test('검색: 글자를 넣으면 거르고, 지우면 돌아온다', async ({ p
   await settle(page, 300);
   const input = page.locator('[data-search]');
   await input.fill('three.js');
-  await expect(page.locator('.card').first()).toBeVisible();
-  const n = await page.locator('.card').count();
-  expect(n).toBeGreaterThan(0);
-  expect(n).toBeLessThan(TOTAL);
   await expect(page).toHaveURL(/q=three\.js/);
+  const expected = data.entries.filter((e) => [e.title, e.summary, e.why, e.note, e.domain, e.repo, e.source, ...e.tags].join(' ').toLowerCase().includes('three.js')).length;
+  expect(expected).toBeGreaterThan(0);
+  await expect(page.locator('.card')).toHaveCount(expected);
+  await expect(page.locator('.card mark').first()).toBeVisible();
   await input.fill('없는검색어zzz');
   await expect(page.locator('.empty')).toBeVisible();
   await page.locator('.empty .btn').click();

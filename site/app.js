@@ -37,7 +37,12 @@ function el(tag, props = {}, ...children) {
     if (v === undefined || v === null || v === false) continue;
     if (k === 'class') node.className = v;
     else if (k === 'text') node.textContent = v;
-    else if (k === 'style') Object.assign(node.style, v);
+    else if (k === 'style') {
+      for (const [prop, val] of Object.entries(v)) {
+        if (prop.startsWith('--')) node.style.setProperty(prop, String(val));
+        else node.style[prop] = val;
+      }
+    }
     else if (k === 'dataset') Object.assign(node.dataset, v);
     else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
     else if (k === 'href' || k === 'src') node.setAttribute(k, safeUrl(v));
@@ -238,8 +243,8 @@ let visible = []; // 지금 보이는 순서 (자세히 보기의 이전/다음�
 function coverEl(e, { big = false } = {}) {
   const hue = CATS.get(e.category)?.hue ?? 200;
   const imgSrc = e.image || (e.repo ? `https://opengraph.githubassets.com/archive/${e.repo}` : '');
-  const glyphText = e.type === 'repo' ? e.title : e.domain || e.title;
-  const cover = el('div', { class: `cover${big ? ' d-cover' : ''}`, style: { '--hue': hue } },
+  const glyphText = e.type === 'repo' ? e.title : (e.domain || e.title).replace(/\.(com|dev|io|org|net|app|studio|co|kr)$/, '');
+  const cover = el('div', { class: `cover${big ? ' d-cover' : ''}`, style: { '--hue': hue, '--len': Math.max(6, [...glyphText].length) } },
     el('span', { class: 'cover-domain', text: e.repo || e.domain }),
     el('span', { class: 'cover-glyph', text: glyphText, 'aria-hidden': 'true' }),
   );
@@ -979,4 +984,10 @@ setupScroll();
 setupFooter();
 render();
 setupSheet();
+// 주소로 들어온 분류 칩이 화면 밖에 있으면 보이게 옮겨요.
+{
+  const chips = $('[data-chips]');
+  const active = $('.chip[aria-selected="true"]', chips);
+  if (active && active.offsetLeft + active.offsetWidth > chips.clientWidth) chips.scrollLeft = active.offsetLeft - 24;
+}
 window.__archiveReady = true;
