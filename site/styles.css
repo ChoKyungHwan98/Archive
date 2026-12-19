@@ -226,7 +226,7 @@ code { font-family: var(--mono); font-size: 0.9em; padding: 0.1em 0.4em; border-
   transition: border-color var(--dur-2) var(--ease-out);
 }
 .controls.is-stuck { border-bottom-color: var(--line); }
-.controls-inner { max-width: var(--maxw); margin: 0 auto; display: grid; gap: 10px; }
+.controls-inner { max-width: var(--maxw); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .controls-row { display: flex; gap: 10px; align-items: center; }
 
 .search {

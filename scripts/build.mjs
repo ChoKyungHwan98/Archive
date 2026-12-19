@@ -4,6 +4,7 @@
 //   npm run build -- --online 별 수, 링크 상태, 보관본 주소까지 붙여서 만들기 (배포 때 사용)
 import { appendFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { ROOT, loadAll, hasErrors, formatProblems } from './lib/entries.mjs';
 import { TYPES } from './lib/schema.mjs';
 import { enrich } from './lib/enrich.mjs';
@@ -68,7 +69,14 @@ for (const marker of ['<!--ARCHIVE_DATA-->', '<!--ARCHIVE_NOSCRIPT-->']) {
     process.exit(1);
   }
 }
+// 바뀐 파일을 브라우저가 옛 것으로 들고 있지 않도록 주소 뒤에 내용 표시(?v=...)를 붙여요.
+const version = async (file) => createHash('sha256').update(await readFile(path.join(SITE_DIR, file))).digest('hex').slice(0, 10);
+const cssV = await version('styles.css');
+const jsV = await version('app.js');
+
 const html = template
+  .replace('href="styles.css"', `href="styles.css?v=${cssV}"`)
+  .replace('src="app.js"', `src="app.js?v=${jsV}"`)
   .replace('<!--ARCHIVE_DATA-->', () => `<script id="archive-data" type="application/json">${inlineJson}</script>`)
   .replace('<!--ARCHIVE_NOSCRIPT-->', () => noscript)
   .replaceAll('__ENTRY_COUNT__', String(entries.length));
