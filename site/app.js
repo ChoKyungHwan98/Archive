@@ -402,7 +402,7 @@ function updateControls(count) {
   const tagPill = $('[data-active-tag]');
   tagPill.hidden = !state.tag;
   tagPill.textContent = state.tag ? `#${state.tag}` : '';
-  tagPill.setAttribute('aria-label', `태그 ${state.tag} 거르기 끄기`);
+  tagPill.setAttribute('aria-label', `${state.tag} 태그 거르기 끄기`);
 
   const filtered = state.q || state.cat !== 'all' || state.type !== 'all' || state.tag;
   $('[data-reset]').hidden = !filtered;
@@ -580,7 +580,7 @@ function sheetContent(e) {
   );
 
   const tagButtons = (e.tags || []).map((t) => {
-    const b = el('button', { class: 'd-tag', type: 'button', text: t, 'aria-label': `태그 ${t}로 거르기` });
+    const b = el('button', { class: 'd-tag', type: 'button', text: t, 'aria-label': `${t} 태그로 거르기` });
     b.addEventListener('click', () => {
       closeSheet().then(() => update({ tag: t, cat: 'all', type: 'all', q: '' }));
       $('[data-search]').value = '';
