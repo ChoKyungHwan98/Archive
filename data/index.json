@@ -1,11 +1,16 @@
 {
   "note": "자동으로 만드는 파일이에요. 직접 고치지 말고 entries/ 를 고친 뒤 npm run sync 를 실행하세요.",
-  "count": 35,
+  "count": 46,
   "categories": [
     {
       "id": "game",
       "name": "게임 만들기",
-      "count": 4
+      "count": 3
+    },
+    {
+      "id": "game-art",
+      "name": "게임 그림·맵 만들기",
+      "count": 12
     },
     {
       "id": "web-ui",
@@ -125,6 +130,23 @@
       "file": "entries/basement-studio.md"
     },
     {
+      "id": "blender-sprite-render",
+      "title": "Blender Sprite Render",
+      "url": "https://github.com/coreway-labs/blender-sprite-render",
+      "type": "repo",
+      "category": "game-art",
+      "tags": [
+        "삼국지 게임",
+        "3d 도트",
+        "스프라이트",
+        "자동화"
+      ],
+      "summary": "3D 모델 여러 개를 같은 각도와 크기의 2D 그림으로 한꺼번에 찍어 주는 도구",
+      "difference": "화면을 보며 만지는 프로그램이 아니라 폴더째 자동으로 찍어요. 도트로 바꾸는 효과는 없어서 따로 입혀야 해요.",
+      "added": "2026-12-20",
+      "file": "entries/blender-sprite-render.md"
+    },
+    {
       "id": "bruno-simon",
       "title": "Bruno Simon 포트폴리오",
       "url": "https://bruno-simon.com/",
@@ -157,6 +179,23 @@
       "difference": "AI 하나가 아니라 역할을 나눈 AI 여러 명이 회사처럼 일해요. Godot, Unity, Unreal 다 돼요.",
       "added": "2026-12-20",
       "file": "entries/claude-code-game-studios.md"
+    },
+    {
+      "id": "comfyui",
+      "title": "ComfyUI",
+      "url": "https://github.com/comfyanonymous/ComfyUI",
+      "type": "repo",
+      "category": "game-art",
+      "tags": [
+        "삼국지 게임",
+        "초상화",
+        "ai",
+        "그림 생성"
+      ],
+      "summary": "그림 AI를 내 컴퓨터에서 블록처럼 이어 붙여 캐릭터 그림을 대량으로 뽑는 프로그램",
+      "difference": "그림체를 가르치는 곳이 아니라, 받아 둔 그림 AI로 그림을 뽑는 작업대예요. 만든 순서를 저장해 두고 똑같이 반복할 수 있어요.",
+      "added": "2026-12-20",
+      "file": "entries/comfyui.md"
     },
     {
       "id": "diagram-design",
@@ -207,6 +246,22 @@
       "file": "entries/excalidraw.md"
     },
     {
+      "id": "fantasy-map-generator",
+      "title": "Azgaar's Fantasy Map Generator",
+      "url": "https://github.com/Azgaar/Fantasy-Map-Generator",
+      "type": "repo",
+      "category": "game-art",
+      "tags": [
+        "삼국지 게임",
+        "맵 생성",
+        "세계 지도"
+      ],
+      "summary": "버튼 한 번에 나라·도시·강·길이 그려진 가상 대륙 지도를 만드는 사이트",
+      "difference": "걸어 다닐 땅이 아니라, 나라 경계와 도시가 표시된 전략 지도 한 장을 만들어요. 설치 없이 열려요.",
+      "added": "2026-12-20",
+      "file": "entries/fantasy-map-generator.md"
+    },
+    {
       "id": "gifenc",
       "title": "gifenc",
       "url": "https://github.com/mattdesl/gifenc",
@@ -240,6 +295,75 @@
       "file": "entries/godogen.md"
     },
     {
+      "id": "godot-3d-pixelart-demo",
+      "title": "Godot 4 3D Pixelart Shader Demo",
+      "url": "https://github.com/leopeltola/Godot-3d-pixelart-demo",
+      "type": "repo",
+      "category": "game-art",
+      "tags": [
+        "삼국지 게임",
+        "3d 도트",
+        "godot",
+        "셰이더"
+      ],
+      "summary": "Godot에서 3D 게임 화면을 실시간으로 도트 그림처럼 보이게 하는 예제",
+      "difference": "그림 파일을 미리 굽지 않고, 게임이 돌아가는 동안 3D 화면에 도트 느낌을 입혀요.",
+      "added": "2026-12-20",
+      "file": "entries/godot-3d-pixelart-demo.md"
+    },
+    {
+      "id": "godot-pixel-renderer",
+      "title": "Godot Pixel Renderer",
+      "url": "https://github.com/bukkbeek/GodotPixelRenderer",
+      "type": "repo",
+      "category": "game-art",
+      "tags": [
+        "삼국지 게임",
+        "3d 도트",
+        "픽셀 아트",
+        "스프라이트",
+        "godot"
+      ],
+      "summary": "3D 모델과 동작을 넣으면 도트 그림 움직임 파일로 뽑아 주는 프로그램",
+      "difference": "게임 화면을 바꾸지 않고 3D를 도트 그림 파일로 미리 구워요. 화면을 보며 색 수와 외곽선을 조절해요.",
+      "added": "2026-12-20",
+      "file": "entries/godot-pixel-renderer.md"
+    },
+    {
+      "id": "godot-voxel",
+      "title": "Voxel Tools for Godot",
+      "url": "https://github.com/Zylann/godot_voxel",
+      "type": "repo",
+      "category": "game-art",
+      "tags": [
+        "삼국지 게임",
+        "맵 생성",
+        "godot",
+        "3d"
+      ],
+      "summary": "Godot에서 마인크래프트처럼 끝없이 이어지고 파낼 수 있는 3D 땅을 만드는 도구",
+      "difference": "지도 그림이 아니라 걸어 다니며 파고 쌓는 입체 땅을 게임 안에서 만들어요. 엔진에 직접 넣어야 해서 손이 가장 많이 가요.",
+      "added": "2026-12-20",
+      "file": "entries/godot-voxel.md"
+    },
+    {
+      "id": "godot-wfc",
+      "title": "WFC for Godot 4 (godot-constraint-solving)",
+      "url": "https://github.com/AlexeyBond/godot-constraint-solving",
+      "type": "repo",
+      "category": "game-art",
+      "tags": [
+        "삼국지 게임",
+        "맵 생성",
+        "godot",
+        "타일"
+      ],
+      "summary": "예시 맵 한 장을 보고 비슷한 타일 맵을 자동으로 채워 주는 Godot 도구",
+      "difference": "큰 대륙보다 마을, 성, 던전처럼 타일 모양 규칙이 있는 작은 지역을 채우는 데 맞아요.",
+      "added": "2026-12-20",
+      "file": "entries/godot-wfc.md"
+    },
+    {
       "id": "hermes-desktop",
       "title": "Hermes Desktop",
       "url": "https://github.com/fathah/hermes-desktop",
@@ -269,6 +393,23 @@
       "difference": "내 서버에 두고 휴대폰이나 다른 컴퓨터에서도 접속해요.",
       "added": "2026-12-20",
       "file": "entries/hermes-webui.md"
+    },
+    {
+      "id": "kohya-ss",
+      "title": "Kohya's GUI",
+      "url": "https://github.com/bmaltais/kohya_ss",
+      "type": "repo",
+      "category": "game-art",
+      "tags": [
+        "삼국지 게임",
+        "초상화",
+        "ai",
+        "그림체 학습"
+      ],
+      "summary": "내 그림체나 캐릭터를 그림 AI에 가르쳐서 같은 느낌으로 뽑게 하는 프로그램",
+      "difference": "그림을 뽑는 곳이 아니라 가르치기만 해요. 여기서 만든 학습 파일을 그림 뽑는 프로그램에 넣어 써요.",
+      "added": "2026-12-20",
+      "file": "entries/kohya-ss.md"
     },
     {
       "id": "konva",
@@ -301,6 +442,24 @@
       "difference": "움직임을 코드로 짜지 않아요. 디자이너가 만든 애니메이션 파일을 그대로 재생해요.",
       "added": "2026-12-20",
       "file": "entries/lottie-web.md"
+    },
+    {
+      "id": "lpc-character-generator",
+      "title": "Universal LPC Spritesheet Character Generator",
+      "url": "https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator",
+      "type": "repo",
+      "category": "game-art",
+      "tags": [
+        "삼국지 게임",
+        "도트 캐릭터",
+        "픽셀 아트",
+        "스프라이트",
+        "부품 조합"
+      ],
+      "summary": "몸·머리·옷·무기를 골라 끼우면 동작 그림까지 있는 도트 캐릭터가 나오는 사이트",
+      "difference": "새로 그리지 않고 이미 그려진 부품을 조합해요. 조합은 수천 가지지만 그림체는 정해진 하나예요.",
+      "added": "2026-12-20",
+      "file": "entries/lpc-character-generator.md"
     },
     {
       "id": "lume",
@@ -419,16 +578,34 @@
       "title": "Piskel",
       "url": "https://github.com/piskelapp/piskel",
       "type": "repo",
-      "category": "game",
+      "category": "game-art",
       "tags": [
         "픽셀 아트",
         "스프라이트",
         "애니메이션"
       ],
       "summary": "설치 없이 인터넷 창에서 바로 쓰는 도트 그림 그림판",
-      "difference": "도트 캐릭터와 한 장씩 넘기는 움직임 그림 전용이에요.",
+      "difference": "설치 없이 인터넷 창에서 바로 열려요. 기능은 적지만 가장 가볍게 시작할 수 있어요.",
       "added": "2026-12-20",
       "file": "entries/piskel.md"
+    },
+    {
+      "id": "pixelorama",
+      "title": "Pixelorama",
+      "url": "https://github.com/Orama-Interactive/Pixelorama",
+      "type": "repo",
+      "category": "game-art",
+      "tags": [
+        "삼국지 게임",
+        "도트 캐릭터",
+        "픽셀 아트",
+        "스프라이트",
+        "godot"
+      ],
+      "summary": "캐릭터, 타일, 움직이는 그림까지 그리는 무료 도트 그림 프로그램",
+      "difference": "인터넷 창 그림판보다 기능이 훨씬 많아요. 층 나누기, 타일 그리기, 한꺼번에 내보내기가 있어 AI 결과를 손으로 다듬기 좋아요.",
+      "added": "2026-12-20",
+      "file": "entries/pixelorama.md"
     },
     {
       "id": "pngal",
@@ -542,6 +719,23 @@
       "difference": "셋 중 가장 가볍고 단순해요. 도형 그리기 위주예요.",
       "added": "2026-12-20",
       "file": "entries/two-js.md"
+    },
+    {
+      "id": "unfake-js",
+      "title": "unfake.js",
+      "url": "https://github.com/jenissimo/unfake.js",
+      "type": "repo",
+      "category": "game-art",
+      "tags": [
+        "삼국지 게임",
+        "도트 캐릭터",
+        "픽셀 아트",
+        "ai"
+      ],
+      "summary": "AI가 만든 흐릿한 가짜 도트 그림을 칸이 딱 맞는 진짜 도트로 고쳐 주는 도구",
+      "difference": "그림을 만들지 않고 AI가 만든 그림을 정리만 해요. 인터넷 창에서 바로 써 보거나 AI 그림 프로그램에 이어 붙일 수 있어요.",
+      "added": "2026-12-20",
+      "file": "entries/unfake-js.md"
     },
     {
       "id": "univer",

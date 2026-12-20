@@ -32,14 +32,27 @@
 
 <!-- 자료목록:시작 (npm run sync 가 자동으로 쓰는 부분이라 직접 고치지 마세요) -->
 
-자료 35개 · 분류 8개 · 분류마다 최근 10개까지 보여요. 전부 찾아보려면 [사이트](https://chokyunghwan98.github.io/Archive/)에서요.
+자료 46개 · 분류 9개 · 분류마다 최근 10개까지 보여요. 전부 찾아보려면 [사이트](https://chokyunghwan98.github.io/Archive/)에서요.
 
-### 게임 만들기 (4)
+### 게임 만들기 (3)
 
 - [Claude Code Game Studios](https://github.com/donchitos/claude-code-game-studios) · Claude Code 안에 기획, 개발 같은 역할의 AI 팀원을 차려 주는 틀
 - [Godogen](https://github.com/htdt/godogen) · "이런 게임 만들어 줘" 하면 AI가 그림부터 실행까지 알아서 만드는 도구
-- [Piskel](https://github.com/piskelapp/piskel) · 설치 없이 인터넷 창에서 바로 쓰는 도트 그림 그림판
 - [PNGAL](https://github.com/1mm-module/PNGAL) · 일러스트 한 장을 Live2D 비슷하게 살아 움직이는 캐릭터로 만드는 프로그램
+
+### 게임 그림·맵 만들기 (12)
+
+- [Azgaar's Fantasy Map Generator](https://github.com/Azgaar/Fantasy-Map-Generator) · 버튼 한 번에 나라·도시·강·길이 그려진 가상 대륙 지도를 만드는 사이트
+- [Blender Sprite Render](https://github.com/coreway-labs/blender-sprite-render) · 3D 모델 여러 개를 같은 각도와 크기의 2D 그림으로 한꺼번에 찍어 주는 도구
+- [ComfyUI](https://github.com/comfyanonymous/ComfyUI) · 그림 AI를 내 컴퓨터에서 블록처럼 이어 붙여 캐릭터 그림을 대량으로 뽑는 프로그램
+- [Godot 4 3D Pixelart Shader Demo](https://github.com/leopeltola/Godot-3d-pixelart-demo) · Godot에서 3D 게임 화면을 실시간으로 도트 그림처럼 보이게 하는 예제
+- [Godot Pixel Renderer](https://github.com/bukkbeek/GodotPixelRenderer) · 3D 모델과 동작을 넣으면 도트 그림 움직임 파일로 뽑아 주는 프로그램
+- [Kohya's GUI](https://github.com/bmaltais/kohya_ss) · 내 그림체나 캐릭터를 그림 AI에 가르쳐서 같은 느낌으로 뽑게 하는 프로그램
+- [Piskel](https://github.com/piskelapp/piskel) · 설치 없이 인터넷 창에서 바로 쓰는 도트 그림 그림판
+- [Pixelorama](https://github.com/Orama-Interactive/Pixelorama) · 캐릭터, 타일, 움직이는 그림까지 그리는 무료 도트 그림 프로그램
+- [unfake.js](https://github.com/jenissimo/unfake.js) · AI가 만든 흐릿한 가짜 도트 그림을 칸이 딱 맞는 진짜 도트로 고쳐 주는 도구
+- [Universal LPC Spritesheet Character Generator](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator) · 몸·머리·옷·무기를 골라 끼우면 동작 그림까지 있는 도트 캐릭터가 나오는 사이트
+- 그리고 2개 더 · [사이트에서 보기](https://chokyunghwan98.github.io/Archive/?cat=game-art)
 
 ### 웹 화면 만들기 (7)
 

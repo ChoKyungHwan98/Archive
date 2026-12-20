@@ -6,8 +6,13 @@
 
 - id: game
   name: 게임 만들기
-  description: 게임을 직접 만들 때 쓰는 틀, AI 도구, 도트 그림 도구
+  description: 게임을 직접 만들 때 쓰는 틀과 AI 도구
   hue: 150
+
+- id: game-art
+  name: 게임 그림·맵 만들기
+  description: 도트 캐릭터, 캐릭터 초상화, 자동으로 만드는 맵, 3D를 도트처럼 보이게 하는 도구
+  hue: 175
 
 - id: web-ui
   name: 웹 화면 만들기
