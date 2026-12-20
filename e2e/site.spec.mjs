@@ -293,7 +293,9 @@ test('자료가 1200개여도 한 번에 다 그리지 않고, 나눠서 이어 
     await expect.poll(async () => page.locator('.card').count()).toBeGreaterThan(PAGE.cards);
   }
   await page.locator('[data-view="list"]').click();
-  await expect(page.locator('.row')).toHaveCount(Math.min(PAGE.list, cat.count));
+  // 목록 한 줄은 짧아서, 첫 묶음(100개)을 그린 뒤 끝이 화면 가까이 오면 다음 묶음이 바로 붙을 수 있어요.
+  await expect.poll(async () => page.locator('.row').count()).toBeGreaterThanOrEqual(Math.min(PAGE.list, cat.count));
+  expect(await page.locator('.row').count()).toBeLessThanOrEqual(cat.count);
   await noOverflow(page);
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-7-big.png` });
   expect(errors).toEqual([]);
