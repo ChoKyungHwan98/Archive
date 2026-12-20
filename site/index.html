@@ -54,13 +54,16 @@
           <span class="wm-line" aria-hidden="true"><span class="wm-char" style="--i:0">A</span><span class="wm-char" style="--i:1">r</span><span class="wm-char" style="--i:2">c</span><span class="wm-char" style="--i:3">h</span><span class="wm-char" style="--i:4">i</span><span class="wm-char" style="--i:5">v</span><span class="wm-char" style="--i:6">e</span><span class="wm-dot" style="--i:7">.</span></span>
         </h1>
         <p class="lede">좋은 리포와 사이트를 모아 두고,<br class="br-sm"> 필요할 때 꺼내 쓰는 곳.</p>
+        <nav class="purpose" aria-label="하고 싶은 일로 찾기">
+          <p class="purpose-title">무엇을 하고 싶나요?</p>
+          <div class="purpose-tiles" data-purpose></div>
+        </nav>
         <dl class="stats">
           <div class="stat"><dt>자료</dt><dd data-count-up data-stat="entries">__ENTRY_COUNT__</dd></div>
           <div class="stat"><dt>분류</dt><dd data-count-up data-stat="categories">0</dd></div>
           <div class="stat"><dt>최근 추가</dt><dd data-stat="latest">-</dd></div>
         </dl>
       </div>
-      <div class="marquee" aria-hidden="true"><div class="marquee-track" data-marquee></div></div>
     </section>
 
     <section class="controls" data-controls aria-label="찾기와 거르기">
@@ -86,7 +89,16 @@
             </select>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
           </label>
+          <div class="views" role="group" aria-label="보는 방식">
+            <button class="view-btn" type="button" data-view="cards" aria-pressed="true" aria-label="카드로 보기" title="카드로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg></button>
+            <button class="view-btn" type="button" data-view="list" aria-pressed="false" aria-label="목록으로 보기" title="목록으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
+          </div>
+          <button class="filter-btn" type="button" data-filter-toggle aria-expanded="false" aria-controls="filters" aria-label="더 거르기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+            <span class="filter-label">거르기</span><span class="filter-count" data-filter-count></span>
+          </button>
         </div>
+        <div class="filters" id="filters" data-filters hidden></div>
         <div class="chips-wrap">
           <div class="chips" role="tablist" aria-label="분류" data-chips>
             <span class="chip-indicator" data-chip-indicator aria-hidden="true"></span>
@@ -94,7 +106,7 @@
         </div>
         <div class="filter-status">
           <p class="result-count" data-result-count role="status" aria-live="polite"></p>
-          <button class="tag-pill" type="button" data-active-tag hidden></button>
+          <div class="active-filters" data-active-filters></div>
           <button class="reset-btn" type="button" data-reset hidden>모두 보기</button>
         </div>
       </div>
@@ -108,7 +120,8 @@
       <p class="footer-big">Keep what's<br>worth keeping.</p>
       <div class="footer-meta">
         <p>새 자료는 리포의 <code>entries/</code> 폴더에 파일 하나로 더해요. 규칙은 <a href="https://github.com/ChoKyungHwan98/Archive/blob/main/AGENTS.md" target="_blank" rel="noopener noreferrer">AGENTS.md</a>에 있어요.</p>
-        <p>링크 상태와 별 수는 매주 월요일에 자동으로 다시 확인해요.</p>
+        <p>링크 상태, 별 수, 내 복사본(포크)은 매주 월요일에 자동으로 다시 확인해요.</p>
+        <p>카드의 + 를 누르면 4개까지 담아 나란히 비교할 수 있어요.</p>
         <p class="footer-built" data-built></p>
       </div>
     </div>
@@ -117,6 +130,13 @@
   <button class="to-top" type="button" data-to-top aria-label="맨 위로" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
   </button>
+
+  <div class="tray" data-tray hidden role="region" aria-label="나란히 볼 자료">
+    <span class="tray-label">나란히 보기 <span class="tray-count" data-tray-count></span></span>
+    <div class="tray-list" data-tray-list></div>
+    <button class="btn btn-primary tray-open" type="button" data-tray-open>나란히 보기</button>
+    <button class="tray-clear" type="button" data-tray-clear>비우기</button>
+  </div>
 
   <div class="toast" data-toast role="status" aria-live="polite"></div>
 

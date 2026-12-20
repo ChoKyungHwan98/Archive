@@ -54,8 +54,10 @@ url: ${url}
 type: ${type}
 category: TODO
 tags: [TODO]
-summary: TODO 무엇인지 한 줄로
-why: TODO 나한테 왜 쓸모 있는지 한 줄로
+summary: TODO 이걸로 무엇을 할 수 있는지 쉬운 말 한 줄 (50자 이하)
+difference: TODO 같은 분류의 비슷한 자료와 무엇이 다른지 (90자 이하)
+why: TODO 언제 꺼내 쓰는지
+detail: TODO 원본을 읽고 쓴 정확한 설명 (어려운 말은 여기에)
 # note: 사용자가 직접 쓴 말만 그대로 넣어요. 없으면 이 줄을 지워요.
 added: ${today}
 source: TODO 어디서 알게 됐는지

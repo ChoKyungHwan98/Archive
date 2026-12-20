@@ -1,30 +1,16 @@
 // 자료 한 개(entries/*.md)의 칸 규칙.
 // 규칙을 바꾸면 AGENTS.md의 표도 같이 바꿔 주세요.
 
-export const TYPES = {
-  repo: '리포',
-  site: '사이트',
-  post: '글',
-  article: '아티클',
-  video: '영상',
-};
+import { readFileSync } from 'node:fs';
 
-// 칸 정의: 순서는 새 자료 파일을 만들 때의 순서이기도 해요.
-export const FIELDS = {
-  title: { required: true, kind: 'string', min: 1, max: 80 },
-  url: { required: true, kind: 'url' },
-  type: { required: true, kind: 'enum', values: Object.keys(TYPES) },
-  category: { required: true, kind: 'category' },
-  tags: { required: true, kind: 'tags', min: 1, max: 6 },
-  summary: { required: true, kind: 'string', min: 8, max: 160 },
-  why: { required: true, kind: 'string', min: 4, max: 160 },
-  note: { required: false, kind: 'string', min: 1, max: 600 },
-  added: { required: true, kind: 'date' },
-  source: { required: true, kind: 'string', min: 1, max: 80 },
-  source_url: { required: false, kind: 'url' },
-  archive: { required: false, kind: 'url' },
-  image: { required: false, kind: 'url' },
-};
+// 칸 규칙의 원본은 data/schema.json 이에요. 어떤 도구(Node, 파이썬, AI)든 같은 파일을 읽게 하려고 JSON으로 두었어요.
+export const SCHEMA = JSON.parse(readFileSync(new URL('../../data/schema.json', import.meta.url), 'utf8'));
+export const TYPES = SCHEMA.types;
+export const FIELDS = Object.fromEntries(
+  Object.entries(SCHEMA.fields).map(([k, f]) => [k, f.kind === 'enum' ? { ...f, values: Object.keys(TYPES) } : f]),
+);
+// summary(한 줄 설명)와 difference(다른 점)에 쓰지 않는 어려운 말.
+export const JARGON = SCHEMA.jargon;
 
 export const FILENAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 export const GITHUB_REPO_RE = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/?$/;
@@ -119,6 +105,17 @@ export function checkEntry(id, data, { categoryIds, today = new Date() }) {
         if (/\bTODO\b/.test(v)) err(`"${key}" 칸에 TODO가 남아 있어요.`);
         break;
       }
+      case 'plain': {
+        if (typeof v !== 'string') { err(`"${key}" 칸은 글자여야 해요.`); break; }
+        const t = v.trim();
+        const n = charLength(t);
+        if (n < rule.min) err(`"${key}" 칸이 너무 짧아요. (${n}자)`);
+        if (n > rule.max) err(`"${key}" 칸이 너무 길어요. (${n}자, 최대 ${rule.max}자) 한눈에 읽히게 줄여 주세요.`);
+        if (/\bTODO\b/.test(v)) err(`"${key}" 칸에 TODO가 남아 있어요.`);
+        const found = JARGON.filter((w) => (/^[A-Z]+$/.test(w) ? new RegExp(`\\b${w}\\b`).test(t) : t.includes(w)));
+        if (found.length) err(`"${key}" 칸에 어려운 말(${found.join(', ')})이 있어요. 무엇을 할 수 있는지 쉬운 말로 바꾸고, 정확한 설명은 detail 칸에 적어 주세요.`);
+        break;
+      }
       case 'url': {
         if (typeof v !== 'string') { err(`"${key}" 칸은 주소여야 해요.`); break; }
         let u;
@@ -130,6 +127,9 @@ export function checkEntry(id, data, { categoryIds, today = new Date() }) {
         if (cleaned !== v) err(`"${key}" 칸 주소에 추적 꼬리표나 # 뒤쪽이 남아 있어요. 이렇게 바꿔 주세요: ${cleaned}`);
         break;
       }
+      case 'bool':
+        if (typeof v !== 'boolean') err(`"${key}" 칸은 true 또는 false 여야 해요. (지금: ${v})`);
+        break;
       case 'enum':
         if (!rule.values.includes(v)) err(`"${key}" 칸은 ${rule.values.join(', ')} 중 하나여야 해요. (지금: ${v})`);
         break;
@@ -163,11 +163,20 @@ export function checkEntry(id, data, { categoryIds, today = new Date() }) {
     }
   }
 
+  if (typeof data.summary === 'string' && typeof data.difference === 'string' && data.summary.trim() === data.difference.trim()) {
+    err('"summary"와 "difference" 칸이 같아요. difference에는 같은 분류의 다른 자료와 무엇이 다른지 적어 주세요.');
+  }
+  if (typeof data.summary === 'string' && typeof data.detail === 'string' && data.summary.trim() === data.detail.trim()) {
+    err('"summary"와 "detail" 칸이 같아요. summary는 쉬운 한 줄, detail은 정확한 설명이에요.');
+  }
   if (data.type === 'repo' && typeof data.url === 'string' && !GITHUB_REPO_RE.test(data.url)) {
     err('type이 repo면 url은 https://github.com/주인/리포 형태여야 해요.');
   }
   if (data.type !== 'repo' && typeof data.url === 'string' && GITHUB_REPO_RE.test(data.url)) {
     warnings.push('GitHub 리포 주소인데 type이 repo가 아니에요.');
+  }
+  if (data.keep === true && data.type !== 'repo') {
+    err('"keep: true"는 GitHub 리포(type: repo)에만 쓸 수 있어요. 사이트는 archive 칸에 보관본 주소를 적어 주세요.');
   }
   if (typeof data.archive === 'string' && !/^https:\/\/web\.archive\.org\//.test(data.archive)) {
     warnings.push('"archive" 칸은 보통 웨이백 머신(web.archive.org) 주소예요.');

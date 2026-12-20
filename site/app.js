@@ -22,7 +22,7 @@ const CATS = new Map(DATA.categories.map((c, i) => [c.id, { ...c, index: i }]));
 const TYPES = DATA.types || {};
 const ENTRIES = DATA.entries.map((e) => ({
   ...e,
-  _search: normalize([e.title, e.summary, e.why, e.note, e.domain, e.repo, e.source, CATS.get(e.category)?.name, TYPES[e.type], ...(e.tags || [])].join(' ')),
+  _search: normalize([e.title, e.summary, e.difference, e.why, e.detail, e.note, e.domain, e.repo, e.source, CATS.get(e.category)?.name, TYPES[e.type], ...(e.tags || [])].join(' ')),
 }));
 const BY_ID = new Map(ENTRIES.map((e) => [e.id, e]));
 
@@ -70,6 +70,9 @@ const ICON = {
   copy: 'M8 8h11v12H8zM5 16H4V4h12v1',
   archive: 'M4 5h16v4H4zM5 9v10h14V9M10 13h4',
   check: 'm5 12.5 4.5 4.5L19 7.5',
+  plus: 'M12 5v14M5 12h14',
+  fork: 'M5 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M10 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 7v1.5a3 3 0 0 0 3 3h4a3 3 0 0 0 3-3V7M12 11.5V17',
+  columns: 'M4 5h7v14H4zM13 5h7v14h-7z',
 };
 
 function safeUrl(u) {
@@ -186,7 +189,29 @@ function withTransition(update, { theme = false } = {}) {
 
 /* ---------------- 상태 (주소창과 같이 움직여요) ---------------- */
 const SORTS = ['category', 'recent', 'stars', 'name'];
-const state = { q: '', cat: 'all', type: 'all', sort: 'category', tag: '' };
+const VIEWS = ['cards', 'list'];
+// 태그 말고 더 거를 수 있는 조건
+const FLAGS = { note: '직접 쓴 메모', keep: '복사본 남기는 것', dead: '링크 문제' };
+const MAX_PICKS = 4;
+// 자료가 많아도 화면이 끝없이 길어지지 않게: 분류별로 볼 때는 분류마다 몇 개만, 한 줄로 볼 때는 조금씩 나눠서 그려요.
+const GROUP_CAP = { cards: 8, list: 12 };
+const PAGE = { cards: 48, list: 100 };
+
+const state = { q: '', cat: 'all', type: 'all', sort: 'category', tags: [], has: [], view: 'cards' };
+const picks = new Set(); // 나란히 볼 자료
+let shown = 0; // 한 줄로 이어 볼 때 지금까지 그린 수
+let tagsExpanded = false;
+
+function storage(kind, key, value) {
+  try {
+    const s = kind === 'local' ? localStorage : sessionStorage;
+    if (value === undefined) return s.getItem(key);
+    s.setItem(key, value);
+  } catch {
+    /* 저장 못 해도 괜찮아요 */
+  }
+  return null;
+}
 
 function readUrlState() {
   const p = new URLSearchParams(location.search);
@@ -194,7 +219,15 @@ function readUrlState() {
   state.cat = CATS.has(p.get('cat')) ? p.get('cat') : 'all';
   state.type = p.get('type') && TYPES[p.get('type')] ? p.get('type') : 'all';
   state.sort = SORTS.includes(p.get('sort')) ? p.get('sort') : 'category';
-  state.tag = (p.get('tag') || '').slice(0, 40);
+  state.tags = [...new Set((p.get('tag') || '').split(',').map((t) => t.trim().slice(0, 40)).filter(Boolean))].slice(0, 6);
+  state.has = [...new Set((p.get('has') || '').split(',').filter((f) => f in FLAGS))];
+  const v = p.get('view') || storage('local', 'archive-view');
+  state.view = VIEWS.includes(v) ? v : 'cards';
+  try {
+    for (const id of JSON.parse(storage('session', 'archive-picks') || '[]')) if (BY_ID.has(id) && picks.size < MAX_PICKS) picks.add(id);
+  } catch {
+    /* 무시 */
+  }
 }
 
 function writeUrlState() {
@@ -203,21 +236,30 @@ function writeUrlState() {
   if (state.cat !== 'all') p.set('cat', state.cat);
   if (state.type !== 'all') p.set('type', state.type);
   if (state.sort !== 'category') p.set('sort', state.sort);
-  if (state.tag) p.set('tag', state.tag);
-  const qs = p.toString();
+  if (state.tags.length) p.set('tag', state.tags.join(','));
+  if (state.has.length) p.set('has', state.has.join(','));
+  if (state.view !== 'cards') p.set('view', state.view);
+  const qs = p.toString().replace(/%2C/g, ',');
   const hash = location.hash.startsWith('#/') && sheet?.open ? location.hash : '';
-  const url = `${location.pathname}${qs ? `?${qs}` : ''}${hash}`;
-  history.replaceState(history.state, '', url);
+  history.replaceState(history.state, '', `${location.pathname}${qs ? `?${qs}` : ''}${hash}`);
 }
 
 function terms() {
   return normalize(state.q).split(/\s+/).filter(Boolean);
 }
 
+function hasFlag(e, f) {
+  if (f === 'note') return Boolean(e.note);
+  if (f === 'keep') return Boolean(e.keep || e.meta?.fork?.state === 'have');
+  if (f === 'dead') return e.meta?.status === 'dead' || Boolean(e.meta?.archivedRepo);
+  return false;
+}
+
 function matches(e, { ignore } = {}) {
   if (ignore !== 'cat' && state.cat !== 'all' && e.category !== state.cat) return false;
   if (ignore !== 'type' && state.type !== 'all' && e.type !== state.type) return false;
-  if (state.tag && !(e.tags || []).includes(state.tag)) return false;
+  if (ignore !== 'tags' && state.tags.length && !state.tags.every((t) => (e.tags || []).includes(t))) return false;
+  if (ignore !== 'has' && state.has.length && !state.has.every((f) => hasFlag(e, f))) return false;
   const ts = terms();
   return ts.every((t) => e._search.includes(t));
 }
@@ -238,6 +280,61 @@ function sortList(list) {
 }
 
 let visible = []; // 지금 보이는 순서 (자세히 보기의 이전/다음에 씀)
+
+/* ---------------- 나란히 볼 자료 담기 ---------------- */
+function pickButton(e) {
+  const on = picks.has(e.id);
+  const b = el('button', {
+    class: 'pick', type: 'button', dataset: { pick: e.id }, 'aria-pressed': String(on),
+    'aria-label': `${e.title} 나란히 보기에 ${on ? '담음' : '담기'}`, title: '나란히 보기에 담기',
+  }, svgIcon(ICON.plus), svgIcon(ICON.check));
+  b.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    togglePick(e.id);
+  });
+  return b;
+}
+
+function togglePick(id) {
+  if (picks.has(id)) picks.delete(id);
+  else if (picks.size >= MAX_PICKS) {
+    toast(`나란히 보기는 ${MAX_PICKS}개까지 담을 수 있어요`);
+    return;
+  } else picks.add(id);
+  storage('session', 'archive-picks', JSON.stringify([...picks]));
+  syncPicks();
+}
+
+function syncPicks() {
+  for (const b of $$('[data-pick]')) {
+    const e = BY_ID.get(b.dataset.pick);
+    const on = picks.has(b.dataset.pick);
+    b.setAttribute('aria-pressed', String(on));
+    if (b.classList.contains('pick')) b.setAttribute('aria-label', `${e?.title ?? ''} 나란히 보기에 ${on ? '담음' : '담기'}`);
+    else b.lastChild.textContent = on ? '나란히 보기에 담음' : '나란히 보기에 담기';
+  }
+  updateTray();
+}
+
+function updateTray() {
+  const tray = $('[data-tray]');
+  const list = $('[data-tray-list]');
+  const ids = [...picks];
+  tray.hidden = ids.length === 0;
+  document.body.classList.toggle('has-tray', ids.length > 0);
+  list.replaceChildren(...ids.map((id) => {
+    const e = BY_ID.get(id);
+    const x = el('button', { class: 'tray-item', type: 'button', style: { '--hue': CATS.get(e.category)?.hue ?? 200 }, 'aria-label': `${e.title} 빼기` },
+      el('span', { class: 'tray-dot', 'aria-hidden': 'true' }), el('span', { class: 'tray-name', text: e.title }), el('span', { class: 'tray-x', 'aria-hidden': 'true', text: '×' }));
+    x.addEventListener('click', () => togglePick(id));
+    return x;
+  }));
+  $('[data-tray-count]').textContent = `${ids.length}/${MAX_PICKS}`;
+  const go = $('[data-tray-open]');
+  go.disabled = ids.length < 2;
+  go.title = ids.length < 2 ? '두 개 이상 담으면 나란히 볼 수 있어요' : '';
+}
 
 /* ---------------- 카드 ---------------- */
 function coverEl(e, { big = false } = {}) {
@@ -263,52 +360,89 @@ function coverEl(e, { big = false } = {}) {
   return cover;
 }
 
-function cardEl(e, ts) {
-  const cat = CATS.get(e.category);
-  const card = el('article', {
-    class: 'card',
-    style: { '--hue': cat?.hue ?? 200 },
-    dataset: { id: e.id },
-  });
-  card.style.viewTransitionName = `c-${e.id}`;
+function badges(e) {
+  const out = [];
+  if (e.note) out.push(el('span', { class: 'badge badge-note', text: '메모', title: '직접 쓴 메모가 있어요' }));
+  if (e.meta?.fork?.state === 'have') out.push(el('span', { class: 'badge badge-fork', text: '복사본', title: '내 GitHub에 복사본(포크)이 있어요' }));
+  else if (e.keep) out.push(el('span', { class: 'badge badge-fork is-todo', text: '복사본 남길 것', title: '복사본을 남기기로 한 자료예요' }));
+  return out;
+}
 
-  const link = el('a', { class: 'card-link', href: `#/${e.id}`, 'aria-label': `${e.title} 자세히 보기` });
+function entryLink(e, cls, ts) {
+  const link = el('a', { class: cls, href: `#/${e.id}`, 'aria-label': `${e.title} 자세히 보기` }, highlight(e.title, ts));
   link.addEventListener('click', (ev) => {
     if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button === 1) return;
     ev.preventDefault();
     openSheet(e.id, { push: true });
   });
+  return link;
+}
 
-  const open = el('a', {
-    class: 'card-open', href: e.url, target: '_blank', rel: 'noopener noreferrer',
+function openLink(e, cls) {
+  return el('a', {
+    class: cls, href: e.url, target: '_blank', rel: 'noopener noreferrer',
     'aria-label': `${e.title} 새 탭에서 열기`, title: '새 탭에서 열기',
   }, svgIcon(ICON.external));
+}
 
-  const title = el('h3', { class: 'card-title' }, link);
-  link.append(highlight(e.title, ts));
+function cardEl(e, ts) {
+  const cat = CATS.get(e.category);
+  const card = el('article', { class: 'card', style: { '--hue': cat?.hue ?? 200 }, dataset: { id: e.id } });
+  card.style.viewTransitionName = `c-${e.id}`;
 
   const foot = el('div', { class: 'card-foot' },
     el('span', { class: 'grow', text: e.repo || e.domain }),
-    e.note ? el('span', { class: 'card-note', text: '메모', title: '직접 쓴 메모가 있어요' }) : null,
+    ...badges(e),
     typeof e.meta?.stars === 'number' ? el('span', { class: 'card-stars', text: `★ ${formatStars(e.meta.stars)}`, title: `별 ${e.meta.stars.toLocaleString('ko-KR')}개` }) : null,
   );
 
   card.append(
     coverEl(e),
-    open,
+    pickButton(e),
+    openLink(e, 'card-open'),
     el('div', { class: 'card-body' },
       el('div', { class: 'card-meta' },
         el('span', { class: 'card-cat', text: cat?.name ?? '' }),
         el('span', { class: 'sep', 'aria-hidden': 'true' }),
         el('span', { text: TYPES[e.type] ?? e.type }),
       ),
-      title,
+      el('h3', { class: 'card-title' }, entryLink(e, 'card-link', ts)),
       el('p', { class: 'card-summary' }, highlight(e.summary, ts)),
+      e.difference ? el('p', { class: 'card-diff' }, el('span', { class: 'card-diff-label', text: '다른 점' }), highlight(e.difference, ts)) : null,
       el('ul', { class: 'card-tags', 'aria-label': '태그' }, (e.tags || []).slice(0, 4).map((t) => el('li', { text: t }))),
     ),
     foot,
   );
   return card;
+}
+
+/** 목록 보기의 한 줄: 이름, 한 줄 설명, 다른 점을 한눈에 */
+function rowEl(e, ts, { showCat = true } = {}) {
+  const cat = CATS.get(e.category);
+  const row = el('article', { class: 'row', style: { '--hue': cat?.hue ?? 200 }, dataset: { id: e.id } });
+  row.append(
+    pickButton(e),
+    el('div', { class: 'row-main' },
+      el('h3', { class: 'row-title' }, entryLink(e, 'row-link', ts)),
+      el('p', { class: 'row-summary' }, highlight(e.summary, ts)),
+    ),
+    el('p', { class: 'row-diff' }, highlight(e.difference || '', ts)),
+    el('div', { class: 'row-meta' },
+      showCat ? el('span', { class: 'row-cat', text: cat?.name ?? '' }) : null,
+      el('span', { class: 'row-type', text: TYPES[e.type] ?? e.type }),
+      ...badges(e),
+      typeof e.meta?.stars === 'number' ? el('span', { class: 'row-stars', text: `★ ${formatStars(e.meta.stars)}` }) : null,
+    ),
+    openLink(e, 'row-open'),
+  );
+  return row;
+}
+
+function itemsEl(items, ts, opts = {}) {
+  if (state.view === 'list') {
+    return el('div', { class: 'rows', dataset: { pageList: '' } }, items.map((e) => rowEl(e, ts, opts)));
+  }
+  return el('div', { class: 'grid', dataset: { pageList: '' } }, items.map((e) => cardEl(e, ts)));
 }
 
 /* ---------------- 그리기 ---------------- */
@@ -319,71 +453,131 @@ const enterObserver = 'IntersectionObserver' in window
     let n = 0;
     for (const it of items) {
       if (!it.isIntersecting) continue;
-      const card = it.target;
-      card.style.setProperty('--delay', `${Math.min(n, 8) * 55}ms`);
+      const node = it.target;
+      node.style.setProperty('--delay', `${Math.min(n, 8) * 55}ms`);
       n += 1;
-      card.classList.add('is-in');
-      card.classList.remove('will-enter');
-      enterObserver.unobserve(card);
+      node.classList.add('is-in');
+      node.classList.remove('will-enter');
+      enterObserver.unobserve(node);
     }
   }, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 })
   : null;
+// 목록 끝에 가까워지면 다음 묶음을 저절로 그려요.
+const moreObserver = 'IntersectionObserver' in window
+  ? new IntersectionObserver((items) => {
+    if (items.some((it) => it.isIntersecting)) loadMore();
+  }, { rootMargin: '600px 0px' })
+  : null;
+
+function groupHead(cat, count, gi, { link = false } = {}) {
+  const lineup = el('button', { class: 'group-btn', type: 'button', text: '나란히 보기' });
+  lineup.addEventListener('click', () => openLineup(cat.id, { push: true }));
+  const head = el('header', { class: 'group-head' },
+    el('span', { class: 'group-index', text: String(gi).padStart(2, '0') }),
+    el('h2', { class: 'group-title', id: `g-${cat.id}` }, link ? el('a', { href: `?cat=${cat.id}`, text: cat.name, onclick: (ev) => { ev.preventDefault(); update({ cat: cat.id }); } }) : cat.name),
+    el('div', { class: 'group-side' }, el('span', { class: 'group-count', text: `${count}개` }), count > 1 ? lineup : null),
+    cat.description ? el('p', { class: 'group-desc', text: cat.description }) : null,
+  );
+  head.style.viewTransitionName = `g-${cat.id}`;
+  return head;
+}
+
+function moreEl(rest) {
+  const btn = el('button', { class: 'btn btn-ghost more-btn', type: 'button', text: `더 보기 · ${rest}개 남음` });
+  btn.addEventListener('click', loadMore);
+  const box = el('div', { class: 'more', dataset: { more: '' } }, btn);
+  moreObserver?.observe(box);
+  return box;
+}
 
 function render() {
   const ts = terms();
   const list = sortList(ENTRIES.filter((e) => matches(e)));
   visible = list;
+  moreObserver?.disconnect();
 
   const frag = document.createDocumentFragment();
+  const grouped = state.sort === 'category' && state.cat === 'all';
   if (!list.length) {
     frag.append(el('div', { class: 'empty' },
       el('div', { class: 'empty-art', 'aria-hidden': 'true', text: '∅' }),
       el('p', { text: state.q ? `"${state.q}" 와 맞는 자료가 없어요.` : '조건에 맞는 자료가 없어요.' }),
       el('button', { class: 'btn btn-ghost', type: 'button', onclick: resetAll, text: '모두 보기' }),
     ));
-  } else if (state.sort === 'category') {
+  } else if (grouped) {
     let gi = 0;
+    const cap = GROUP_CAP[state.view];
     for (const cat of DATA.categories) {
       const items = list.filter((e) => e.category === cat.id);
       if (!items.length) continue;
       gi += 1;
-      const head = el('header', { class: 'group-head' },
-        el('span', { class: 'group-index', text: String(gi).padStart(2, '0') }),
-        el('h2', { class: 'group-title', text: cat.name, id: `g-${cat.id}` }),
-        el('span', { class: 'group-count', text: `${items.length}개` }),
-        cat.description ? el('p', { class: 'group-desc', text: cat.description }) : null,
-      );
-      head.style.viewTransitionName = `g-${cat.id}`;
-      frag.append(el('section', { class: 'group', 'aria-labelledby': `g-${cat.id}` }, head,
-        el('div', { class: 'grid' }, items.map((e) => cardEl(e, ts)))));
+      const extra = items.length - cap;
+      const all = el('button', { class: 'btn btn-ghost group-more', type: 'button', text: `${cat.name} ${items.length}개 모두 보기` });
+      all.addEventListener('click', () => update({ cat: cat.id }));
+      frag.append(el('section', { class: 'group', 'aria-labelledby': `g-${cat.id}` },
+        groupHead(cat, items.length, gi, { link: extra > 0 }),
+        itemsEl(items.slice(0, cap), ts, { showCat: false }),
+        extra > 0 ? el('div', { class: 'more' }, all) : null));
     }
   } else {
-    frag.append(el('div', { class: 'grid' }, list.map((e) => cardEl(e, ts))));
+    shown = Math.min(list.length, PAGE[state.view]);
+    const cat = state.cat !== 'all' ? CATS.get(state.cat) : null;
+    const box = el('section', { class: 'group', 'aria-label': cat ? cat.name : '자료' },
+      cat ? groupHead(cat, list.length, cat.index + 1) : null,
+      itemsEl(list.slice(0, shown), ts, { showCat: !cat }));
+    if (shown < list.length) box.append(moreEl(list.length - shown));
+    frag.append(box);
   }
 
   resultsEl.replaceChildren(frag);
+  resultsEl.classList.toggle('is-list', state.view === 'list');
 
-  const cards = $$('.card', resultsEl);
+  const items = $$('.card, .row', resultsEl);
   if (firstRender && enterObserver && motionOK()) {
-    for (const c of cards) {
+    for (const c of items) {
       c.classList.add('will-enter');
       enterObserver.observe(c);
     }
   } else enterObserver?.disconnect();
   firstRender = false;
 
-  updateControls(list.length);
+  updateControls(list);
 }
 
-function updateControls(count) {
-  // 결과 수
+/** 한 줄로 볼 때 다음 묶음을 이어서 그려요. 이미 그린 것은 그대로 둬요. */
+function loadMore() {
+  const box = $('[data-more]', resultsEl);
+  const target = $('[data-page-list]', resultsEl);
+  if (!box || !target || shown >= visible.length) return;
+  const ts = terms();
+  const next = visible.slice(shown, shown + PAGE[state.view]);
+  shown += next.length;
+  const showCat = state.cat === 'all';
+  target.append(...next.map((e) => (state.view === 'list' ? rowEl(e, ts, { showCat }) : cardEl(e, ts))));
+  const rest = visible.length - shown;
+  if (rest > 0) box.querySelector('button').textContent = `더 보기 · ${rest}개 남음`;
+  else {
+    moreObserver?.unobserve(box);
+    box.remove();
+  }
+}
+
+function countBy(list, key) {
+  const m = new Map();
+  for (const e of list) for (const k of key(e)) m.set(k, (m.get(k) || 0) + 1);
+  return m;
+}
+
+function updateControls(list) {
+  const count = list.length;
   const rc = $('[data-result-count]');
   rc.replaceChildren(el('strong', { text: String(count) }), `개 / 전체 ${ENTRIES.length}개`);
 
   // 분류 칩 수 (다른 조건은 그대로 두고 센 값)
+  const catCounts = countBy(ENTRIES.filter((e) => matches(e, { ignore: 'cat' })), (e) => [e.category, 'all']);
   for (const chip of $$('.chip', $('[data-chips]'))) {
     const id = chip.dataset.cat;
-    const n = ENTRIES.filter((e) => matches(e, { ignore: 'cat' }) && (id === 'all' || e.category === id)).length;
+    const n = catCounts.get(id) || 0;
     chip.querySelector('.chip-count').textContent = String(n);
     chip.classList.toggle('is-empty', n === 0 && id !== state.cat);
     const sel = id === state.cat;
@@ -399,15 +593,68 @@ function updateControls(count) {
   }
   moveIndicator($('.seg-indicator'), $('.seg-btn[aria-checked="true"]'));
 
-  const tagPill = $('[data-active-tag]');
-  tagPill.hidden = !state.tag;
-  tagPill.textContent = state.tag ? `#${state.tag}` : '';
-  tagPill.setAttribute('aria-label', `${state.tag} 태그 거르기 끄기`);
+  for (const b of $$('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === state.view));
 
-  const filtered = state.q || state.cat !== 'all' || state.type !== 'all' || state.tag;
+  renderFilters(list);
+
+  // 켜 둔 조건을 하나씩 끌 수 있는 표시
+  const pills = [
+    ...state.tags.map((t) => ({ label: `#${t}`, aria: `${t} 태그 거르기 끄기`, off: () => update({ tags: state.tags.filter((x) => x !== t) }) })),
+    ...state.has.map((f) => ({ label: FLAGS[f], aria: `${FLAGS[f]} 거르기 끄기`, off: () => update({ has: state.has.filter((x) => x !== f) }) })),
+  ];
+  $('[data-active-filters]').replaceChildren(...pills.map((p) => el('button', { class: 'tag-pill', type: 'button', 'aria-label': p.aria, text: p.label, onclick: p.off })));
+
+  const n = state.tags.length + state.has.length;
+  const fb = $('[data-filter-toggle]');
+  fb.querySelector('[data-filter-count]').textContent = n ? String(n) : '';
+  fb.classList.toggle('has-active', n > 0);
+
+  const filtered = state.q || state.cat !== 'all' || state.type !== 'all' || n;
   $('[data-reset]').hidden = !filtered;
   $('[data-search-clear]').hidden = !state.q;
   $('[data-sort]').value = state.sort;
+}
+
+/** 더 거르기 판: 지금 결과에 있는 태그와 조건을 수와 함께 보여 줘요. */
+function renderFilters(list) {
+  const panel = $('[data-filters]');
+  const tagCounts = countBy(list, (e) => e.tags || []);
+  for (const t of state.tags) if (!tagCounts.has(t)) tagCounts.set(t, 0);
+  const tags = [...tagCounts.entries()].sort((a, b) => {
+    const sa = state.tags.includes(a[0]); const sb = state.tags.includes(b[0]);
+    return (sb - sa) || b[1] - a[1] || a[0].localeCompare(b[0], 'ko');
+  });
+  const LIMIT = 24;
+  const showTags = tagsExpanded ? tags : tags.slice(0, LIMIT);
+  const tagBtns = showTags.map(([t, n]) => {
+    const on = state.tags.includes(t);
+    const b = el('button', { class: 'fchip', type: 'button', 'aria-pressed': String(on), dataset: { tag: t } },
+      el('span', { text: t }), el('span', { class: 'fchip-count', text: String(n) }));
+    b.addEventListener('click', () => update({ tags: on ? state.tags.filter((x) => x !== t) : [...state.tags, t].slice(0, 6) }, { scroll: false }));
+    return b;
+  });
+  if (tags.length > LIMIT) {
+    const more = el('button', { class: 'fchip fchip-more', type: 'button', text: tagsExpanded ? '접기' : `태그 ${tags.length - LIMIT}개 더` });
+    more.addEventListener('click', () => { tagsExpanded = !tagsExpanded; renderFilters(visible); });
+    tagBtns.push(more);
+  }
+
+  const base = ENTRIES.filter((e) => matches(e, { ignore: 'has' }));
+  const flagBtns = Object.entries(FLAGS).map(([f, label]) => {
+    const total = ENTRIES.filter((e) => hasFlag(e, f)).length;
+    const on = state.has.includes(f);
+    if (!total && !on) return null;
+    const n = base.filter((e) => state.has.every((x) => hasFlag(e, x)) && hasFlag(e, f)).length;
+    const b = el('button', { class: 'fchip', type: 'button', 'aria-pressed': String(on), dataset: { flag: f } },
+      el('span', { text: label }), el('span', { class: 'fchip-count', text: String(n) }));
+    b.addEventListener('click', () => update({ has: on ? state.has.filter((x) => x !== f) : [...state.has, f] }, { scroll: false }));
+    return b;
+  }).filter(Boolean);
+
+  panel.replaceChildren(
+    el('div', { class: 'fgroup' }, el('p', { class: 'fgroup-title', text: '태그 (여러 개 고르면 모두 붙은 것만)' }), el('div', { class: 'fchips' }, tagBtns.length ? tagBtns : el('span', { class: 'fnone', text: '지금 결과에는 태그가 없어요' }))),
+    flagBtns.length ? el('div', { class: 'fgroup' }, el('p', { class: 'fgroup-title', text: '상태' }), el('div', { class: 'fchips' }, flagBtns)) : null,
+  );
 }
 
 function moveIndicator(indicator, target) {
@@ -416,21 +663,27 @@ function moveIndicator(indicator, target) {
   indicator.style.transform = `translateX(${target.offsetLeft}px)`;
 }
 
+function scrollToResults() {
+  const controls = $('[data-controls]');
+  const top = resultsEl.getBoundingClientRect().top + scrollY - controls.offsetHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h') || '60') + 1;
+  return top;
+}
+
 function update(change, { scroll = true } = {}) {
   Object.assign(state, change);
   writeUrlState();
+  if (change.view) storage('local', 'archive-view', change.view);
   withTransition(render);
   if (scroll) {
     // 목록 맨 위가 조절판 아래로 오게
-    const controls = $('[data-controls]');
-    const top = resultsEl.getBoundingClientRect().top + scrollY - controls.offsetHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h') || '60') + 1;
+    const top = scrollToResults();
     if (scrollY > top) scrollTo({ top, behavior: motionOK() ? 'smooth' : 'auto' });
   }
 }
 
 function resetAll() {
   $('[data-search]').value = '';
-  update({ q: '', cat: 'all', type: 'all', tag: '' });
+  update({ q: '', cat: 'all', type: 'all', tags: [], has: [] });
 }
 
 /* ---------------- 조절판 만들기 ---------------- */
@@ -478,6 +731,44 @@ function buildControls() {
     ev.preventDefault();
   });
 
+  // 카드로 보기 / 목록으로 보기
+  for (const b of $$('[data-view]')) b.addEventListener('click', () => update({ view: b.dataset.view }, { scroll: false }));
+
+  // 더 거르기 판 열고 닫기
+  const ft = $('[data-filter-toggle]');
+  const panel = $('[data-filters]');
+  ft.addEventListener('click', () => {
+    const open = panel.hidden;
+    panel.hidden = !open;
+    ft.setAttribute('aria-expanded', String(open));
+  });
+  if (state.tags.length || state.has.length) {
+    panel.hidden = false;
+    ft.setAttribute('aria-expanded', 'true');
+  }
+
+  // 하고 싶은 일로 찾기 (첫 화면)
+  const purpose = $('[data-purpose]');
+  for (const c of DATA.categories) {
+    if (!c.count) continue;
+    const tile = el('button', { class: 'ptile', type: 'button', style: { '--hue': c.hue ?? 200 }, dataset: { cat: c.id } },
+      el('span', { class: 'ptile-name', text: c.name }),
+      el('span', { class: 'ptile-count', text: `${c.count}` }));
+    tile.addEventListener('click', () => {
+      update({ cat: c.id }, { scroll: false });
+      requestAnimationFrame(() => scrollTo({ top: scrollToResults(), behavior: motionOK() ? 'smooth' : 'auto' }));
+    });
+    purpose.append(tile);
+  }
+
+  // 나란히 보기 담는 곳
+  $('[data-tray-open]').addEventListener('click', () => openCompare([...picks], { push: true }));
+  $('[data-tray-clear]').addEventListener('click', () => {
+    picks.clear();
+    storage('session', 'archive-picks', '[]');
+    syncPicks();
+  });
+
   // 검색
   const input = $('[data-search]');
   input.value = state.q;
@@ -505,7 +796,6 @@ function buildControls() {
 
   $('[data-sort]').addEventListener('change', (ev) => update({ sort: ev.target.value }));
   $('[data-reset]').addEventListener('click', resetAll);
-  $('[data-active-tag]').addEventListener('click', () => update({ tag: '' }));
 
   // 단축키: / 또는 Ctrl/⌘+K 로 검색 칸
   document.addEventListener('keydown', (ev) => {
@@ -520,15 +810,12 @@ function buildControls() {
     }
   });
 
-  window.addEventListener('resize', () => {
-    moveIndicator($('[data-chip-indicator]'), $('.chip[aria-selected="true"]'));
-    moveIndicator($('.seg-indicator'), $('.seg-btn[aria-checked="true"]'));
-  }, { passive: true });
   // 글꼴이 늦게 오거나 화면 크기가 바뀌면 칩 너비가 바뀌어서, 크기가 바뀔 때마다 다시 맞춰요.
   const realign = () => {
     moveIndicator($('[data-chip-indicator]'), $('.chip[aria-selected="true"]'));
     moveIndicator($('.seg-indicator'), $('.seg-btn[aria-checked="true"]'));
   };
+  window.addEventListener('resize', realign, { passive: true });
   if ('ResizeObserver' in window) {
     const ro = new ResizeObserver(() => requestAnimationFrame(realign));
     for (const node of [...$$('.chip', chips), ...$$('.seg-btn', seg)]) ro.observe(node);
@@ -557,6 +844,50 @@ function statusRow(m) {
   return [el('dt', { text: '링크 상태' }), el('dd', {}, el('span', { class: `status-dot ${m.status}`, text: label }), sub ? el('span', { class: 'status-sub', text: sub }) : null)];
 }
 
+/** 내 복사본(포크) 칸: 있으면 바로 열고, 없으면 포크하는 곳으로 */
+function forkSection(e) {
+  const f = e.meta?.fork;
+  if (!e.keep && f?.state !== 'have') return null;
+  let body;
+  if (f?.state === 'have') {
+    body = [
+      el('p', { class: 'd-text', text: '내 GitHub에 복사본이 있어요. 원본이 지워지거나 바뀌어도 여기서 볼 수 있어요.' }),
+      el('div', { class: 'd-actions' }, el('a', { class: 'btn btn-ghost', href: f.url, target: '_blank', rel: 'noopener noreferrer' }, svgIcon(ICON.fork), '내 복사본 열기')),
+    ];
+  } else {
+    const msg = !DATA.online || f?.state === 'unknown'
+      ? '복사본을 남기기로 한 자료예요. 있는지는 배포할 때 확인해요.'
+      : '복사본을 남기기로 했는데 아직 없어요. GitHub에서 포크해 두면 다음 배포 때 여기에 저절로 연결돼요.';
+    body = [
+      el('p', { class: 'd-text', text: msg }),
+      e.repo ? el('div', { class: 'd-actions' }, el('a', { class: 'btn btn-ghost', href: `https://github.com/${e.repo}/fork`, target: '_blank', rel: 'noopener noreferrer' }, svgIcon(ICON.fork), 'GitHub에서 포크하기')) : null,
+    ];
+  }
+  return el('section', { class: 'd-section d-fork' }, el('h3', { class: 'd-label', text: '내 복사본' }), ...body);
+}
+
+/** 같은 분류의 다른 자료: 다른 점을 바로 비교해 볼 수 있게 */
+function siblingsSection(e) {
+  const cat = CATS.get(e.category);
+  const sibs = ENTRIES.filter((x) => x.category === e.category && x.id !== e.id);
+  if (!sibs.length) return null;
+  const LIMIT = 6;
+  const items = sibs.slice(0, LIMIT).map((x) => {
+    const b = el('button', { class: 'sib', type: 'button' },
+      el('span', { class: 'sib-title', text: x.title }),
+      el('span', { class: 'sib-diff', text: x.difference || x.summary }));
+    b.addEventListener('click', () => openSheet(x.id));
+    return b;
+  });
+  const all = el('button', { class: 'btn btn-ghost', type: 'button', text: `${cat?.name ?? ''} ${sibs.length + 1}개 나란히 보기` });
+  all.addEventListener('click', () => openLineup(e.category));
+  return el('section', { class: 'd-section' },
+    el('h3', { class: 'd-label', text: '같은 분류의 다른 자료' }),
+    el('div', { class: 'sibs' }, items),
+    sibs.length > LIMIT ? el('p', { class: 'd-muted d-small', text: `그 밖에 ${sibs.length - LIMIT}개 더 있어요.` }) : null,
+    el('div', { class: 'd-actions' }, all));
+}
+
 function sheetContent(e) {
   const cat = CATS.get(e.category);
   const m = e.meta;
@@ -567,6 +898,9 @@ function sheetContent(e) {
     const ok = await copyText(e.url);
     toast(ok ? '주소를 복사했어요' : '복사하지 못했어요');
   });
+  const pickBtn = el('button', { class: 'btn btn-ghost', type: 'button', dataset: { pick: e.id }, 'aria-pressed': String(picks.has(e.id)) },
+    svgIcon(ICON.columns), el('span', { text: picks.has(e.id) ? '나란히 보기에 담음' : '나란히 보기에 담기' }));
+  pickBtn.addEventListener('click', () => togglePick(e.id));
 
   const meta = el('dl', { class: 'd-meta' },
     el('dt', { text: '추가한 날' }), el('dd', { text: formatDate(e.added) }),
@@ -582,7 +916,7 @@ function sheetContent(e) {
   const tagButtons = (e.tags || []).map((t) => {
     const b = el('button', { class: 'd-tag', type: 'button', text: t, 'aria-label': `${t} 태그로 거르기` });
     b.addEventListener('click', () => {
-      closeSheet().then(() => update({ tag: t, cat: 'all', type: 'all', q: '' }));
+      closeSheet().then(() => update({ tags: [t], cat: 'all', type: 'all', q: '', has: [] }));
       $('[data-search]').value = '';
     });
     return b;
@@ -591,48 +925,123 @@ function sheetContent(e) {
   return [
     coverEl(e, { big: true }),
     el('h2', { class: 'd-title', id: 'sheet-title', text: e.title }),
+    el('p', { class: 'd-lead', text: e.summary }),
     el('p', { class: 'd-domain', text: e.url.replace(/^https?:\/\//, '').replace(/\/$/, '') }),
     el('div', { class: 'd-actions' },
       el('a', { class: 'btn btn-primary', href: e.url, target: '_blank', rel: 'noopener noreferrer' }, svgIcon(ICON.external), '열기'),
       copyBtn,
       archiveUrl ? el('a', { class: 'btn btn-ghost', href: archiveUrl, target: '_blank', rel: 'noopener noreferrer' }, svgIcon(ICON.archive), '보관본') : null,
+      pickBtn,
     ),
-    el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '무엇인가' }), el('p', { class: 'd-text', text: e.summary })),
-    el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '왜 쓸모 있나' }), el('p', { class: 'd-text', text: e.why })),
+    e.difference ? el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '비슷한 것과 다른 점' }), el('p', { class: 'd-text', text: e.difference })) : null,
+    el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '언제 꺼내 쓰나' }), el('p', { class: 'd-text', text: e.why })),
+    e.detail ? el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '자세한 설명' }), el('p', { class: 'd-text d-muted', text: e.detail })) : null,
     e.note ? el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '직접 쓴 메모' }), el('blockquote', { class: 'd-note', text: e.note })) : null,
     e.details ? el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '더 적어 둔 것' }), el('p', { class: 'd-text d-details', text: e.details })) : null,
+    forkSection(e),
+    siblingsSection(e),
     el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '태그' }), el('div', { class: 'd-tags' }, tagButtons)),
     el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '정보' }), meta),
     el('p', { class: 'd-domain', style: { marginTop: '18px' }, text: `분류: ${cat?.name ?? ''} · 종류: ${TYPES[e.type] ?? e.type}` }),
   ];
 }
 
-function fillSheet(e, { animate = false } = {}) {
-  currentId = e.id;
-  const cat = CATS.get(e.category);
-  $('[data-sheet-kicker]').textContent = `${cat?.name ?? ''} / ${TYPES[e.type] ?? e.type}`;
-  sheetBody.replaceChildren(...sheetContent(e).flat().filter(Boolean));
+function swapAnimate(animate) {
   sheetBody.scrollTop = 0;
   if (animate && motionOK()) {
     sheetBody.classList.remove('is-swapping');
     void sheetBody.offsetWidth;
     sheetBody.classList.add('is-swapping');
   }
+}
+
+function fillSheet(e, { animate = false } = {}) {
+  currentId = e.id;
+  const cat = CATS.get(e.category);
+  sheet.classList.remove('is-compare');
+  $('[data-sheet-kicker]').textContent = `${cat?.name ?? ''} / ${TYPES[e.type] ?? e.type}`;
+  sheetBody.replaceChildren(...sheetContent(e).flat().filter(Boolean));
+  swapAnimate(animate);
   const list = visible.length ? visible : ENTRIES;
   const i = list.findIndex((x) => x.id === e.id);
+  $('[data-sheet-prev]').hidden = false;
+  $('[data-sheet-next]').hidden = false;
   $('[data-sheet-prev]').disabled = i <= 0;
   $('[data-sheet-next]').disabled = i === -1 || i >= list.length - 1;
   document.title = `${e.title} · Archive`;
 }
 
-function openSheet(id, { push = false } = {}) {
-  const e = BY_ID.get(id);
-  if (!e) return;
+/** 나란히 보기 표: 고른 자료(4개까지)를 칸마다 같은 줄에 맞춰 보여 줘요. */
+function compareTable(items) {
+  const rows = [
+    ['한 줄 설명', (e) => e.summary],
+    ['다른 점', (e) => e.difference],
+    ['언제 꺼내 쓰나', (e) => e.why],
+    ['종류', (e) => `${CATS.get(e.category)?.name ?? ''} · ${TYPES[e.type] ?? e.type}`],
+    ['별', (e) => (typeof e.meta?.stars === 'number' ? `${e.meta.stars.toLocaleString('ko-KR')}개` : '-')],
+    ['마지막 업데이트', (e) => (e.meta?.pushedAt ? relativeDate(e.meta.pushedAt) : '-')],
+    ['직접 쓴 메모', (e) => e.note || '-'],
+  ];
+  const head = el('tr', {}, el('th', { scope: 'col', class: 'cmp-corner' }, el('span', { class: 'sr-only', text: '항목' })),
+    items.map((e) => {
+      const open = el('button', { class: 'cmp-name', type: 'button', text: e.title, style: { '--hue': CATS.get(e.category)?.hue ?? 200 } });
+      open.addEventListener('click', () => openSheet(e.id));
+      return el('th', { scope: 'col' }, open,
+        el('a', { class: 'cmp-open', href: e.url, target: '_blank', rel: 'noopener noreferrer', text: '열기' }));
+    }));
+  const body = rows.map(([label, get]) => el('tr', {}, el('th', { scope: 'row', text: label }), items.map((e) => el('td', { text: get(e) || '-' }))));
+  return el('div', { class: 'cmp-wrap' }, el('table', { class: 'cmp', style: { '--n': items.length } }, el('thead', {}, head), el('tbody', {}, body)));
+}
+
+/** 한 분류 줄 세워 보기: 이름, 한 줄 설명, 다른 점을 한 줄씩 */
+function lineupList(items) {
+  return el('ol', { class: 'lineup' }, items.map((e) => {
+    const b = el('button', { class: 'lineup-item', type: 'button' },
+      el('span', { class: 'lineup-title', text: e.title }),
+      el('span', { class: 'lineup-summary', text: e.summary }),
+      el('span', { class: 'lineup-diff', text: e.difference }));
+    b.addEventListener('click', () => openSheet(e.id));
+    return el('li', {}, b);
+  }));
+}
+
+function fillCompare(view, { animate = false } = {}) {
+  currentId = null;
+  sheet.classList.add('is-compare');
+  $('[data-sheet-prev]').hidden = true;
+  $('[data-sheet-next]').hidden = true;
+  let title; let kicker; let content; let lead;
+  if (view.kind === 'vs') {
+    const items = view.ids.map((id) => BY_ID.get(id)).filter(Boolean);
+    kicker = '나란히 보기';
+    title = `${items.length}개 나란히 보기`;
+    lead = '같은 줄끼리 읽으면 무엇이 다른지 바로 보여요. 이름을 누르면 자세히 볼 수 있어요.';
+    content = compareTable(items);
+  } else {
+    const cat = CATS.get(view.cat);
+    const items = sortList(ENTRIES.filter((e) => e.category === view.cat));
+    kicker = '분류 한눈에 보기';
+    title = cat?.name ?? '';
+    lead = `${items.length}개를 "다른 점" 위주로 한 줄씩 세웠어요.`;
+    content = items.length <= MAX_PICKS ? compareTable(items) : lineupList(items);
+  }
+  $('[data-sheet-kicker]').textContent = kicker;
+  sheetBody.replaceChildren(
+    el('h2', { class: 'd-title', id: 'sheet-title', text: title }),
+    el('p', { class: 'd-lead', text: lead }),
+    content,
+  );
+  swapAnimate(animate);
+  document.title = `${title} · Archive`;
+}
+
+/** 판 열기. 이미 열려 있으면 내용만 바꿔요. */
+function showSheet(hash, fill, { push = false } = {}) {
   if (sheet.open && !closing) {
-    fillSheet(e, { animate: true });
+    fill(true);
   } else {
     lastFocus = document.activeElement;
-    fillSheet(e);
+    fill(false);
     closing = false;
     sheet.classList.remove('is-closing');
     sheet.showModal();
@@ -640,15 +1049,31 @@ function openSheet(id, { push = false } = {}) {
     requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('is-open')));
     $('[data-sheet-close]').focus({ preventScroll: true });
   }
-  const hash = `#/${id}`;
   if (location.hash !== hash) {
     if (push && !pushedEntry) {
-      history.pushState({ sheet: id }, '', `${location.pathname}${location.search}${hash}`);
+      history.pushState({ sheet: hash }, '', `${location.pathname}${location.search}${hash}`);
       pushedEntry = true;
     } else {
       history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`);
     }
   }
+}
+
+function openSheet(id, opts) {
+  const e = BY_ID.get(id);
+  if (!e) return;
+  showSheet(`#/${id}`, (animate) => fillSheet(e, { animate }), opts);
+}
+
+function openCompare(ids, opts) {
+  const valid = [...new Set(ids)].filter((id) => BY_ID.has(id)).slice(0, MAX_PICKS);
+  if (valid.length < 2) return;
+  showSheet(`#/vs/${valid.join('+')}`, (animate) => fillCompare({ kind: 'vs', ids: valid }, { animate }), opts);
+}
+
+function openLineup(cat, opts) {
+  if (!CATS.has(cat)) return;
+  showSheet(`#/same/${cat}`, (animate) => fillCompare({ kind: 'same', cat }, { animate }), opts);
 }
 
 /** 방문 기록에서 한 칸 뒤로 가고, 다 갈 때까지 기다려요. */
@@ -674,7 +1099,7 @@ function closeSheet({ fromHistory = false } = {}) {
   sheet.classList.add('is-closing');
   const finish = async () => {
     sheet.close();
-    sheet.classList.remove('is-closing');
+    sheet.classList.remove('is-closing', 'is-compare');
     closing = false;
     currentId = null;
     document.documentElement.style.overflow = '';
@@ -695,6 +1120,7 @@ function closeSheet({ fromHistory = false } = {}) {
 }
 
 function stepSheet(dir) {
+  if (!currentId) return;
   const list = visible.length ? visible : ENTRIES;
   const i = list.findIndex((x) => x.id === currentId);
   const next = list[i + dir];
@@ -727,6 +1153,7 @@ function setupSheet() {
     if (!smallScreen.matches) return;
     const fromHead = ev.target.closest('.sheet-head, .sheet-grab');
     if (!fromHead && sheetBody.scrollTop > 0) return;
+    if (ev.target.closest('.cmp-wrap')) return;
     startY = ev.touches[0].clientY;
     dy = 0;
   }, { passive: true });
@@ -747,8 +1174,11 @@ function setupSheet() {
   });
 
   const syncFromHash = () => {
-    const m = /^#\/([a-z0-9-]+)$/.exec(location.hash);
-    if (m && BY_ID.has(m[1])) openSheet(m[1]);
+    const h = location.hash;
+    let m;
+    if ((m = /^#\/vs\/([a-z0-9+-]+)$/.exec(h))) openCompare(m[1].split('+'));
+    else if ((m = /^#\/same\/([a-z0-9-]+)$/.exec(h)) && CATS.has(m[1])) openLineup(m[1]);
+    else if ((m = /^#\/([a-z0-9-]+)$/.exec(h)) && BY_ID.has(m[1])) openSheet(m[1]);
     else if (sheet.open) closeSheet({ fromHistory: true });
   };
   window.addEventListener('popstate', syncFromHash);
@@ -778,14 +1208,6 @@ function setupHero() {
       requestAnimationFrame(tick);
     }
   }
-
-  // 흘러가는 태그 줄
-  const counts = new Map();
-  for (const e of ENTRIES) for (const t of e.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
-  const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).slice(0, 28).map(([t]) => t);
-  const track = $('[data-marquee]');
-  const row = () => tags.map((t) => el('span', { class: 'marquee-item', text: t }));
-  track.append(...row(), ...row());
 
   // 큰 글자: 마우스가 가까운 글자일수록 굵기가 바뀌어요.
   const word = $('[data-wordmark]');
@@ -989,6 +1411,7 @@ setupHero();
 setupScroll();
 setupFooter();
 render();
+updateTray();
 setupSheet();
 // 주소로 들어온 분류 칩이 화면 밖에 있으면 보이게 옮겨요.
 {

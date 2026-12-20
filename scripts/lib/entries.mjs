@@ -44,6 +44,7 @@ export async function loadCategories() {
     if (seen.has(c.id)) errors.push(`${where}: id "${c.id}" 가 겹쳐요.`);
     seen.add(c.id);
     if (typeof c.name !== 'string' || !c.name.trim()) errors.push(`${where}: name이 비어 있어요.`);
+    if (typeof c.description !== 'string' || !c.description.trim()) errors.push(`${where}: description이 비어 있어요. 어떤 자료가 들어 있는지 쉬운 말로 적어 주세요.`);
     const hue = Number.isInteger(c.hue) && c.hue >= 0 && c.hue < 360 ? c.hue : null;
     if (hue === null) errors.push(`${where}: hue는 0~359 사이 정수여야 해요.`);
     categories.push({ id: c.id, name: c.name, description: c.description ?? '', hue: hue ?? 0 });
@@ -118,17 +119,29 @@ export async function loadAll({ today = new Date() } = {}) {
       category: data.category,
       tags: data.tags.map((t) => t.trim()),
       summary: data.summary.trim(),
+      difference: data.difference.trim(),
       why: data.why.trim(),
+      detail: data.detail.trim(),
       note: data.note ? String(data.note).trim() : '',
       added: String(data.added),
       source: data.source.trim(),
       sourceUrl: data.source_url ?? '',
       archive: data.archive ?? '',
+      keep: data.keep === true,
       image: data.image ?? '',
       details: parts.body,
       domain: domainOf(data.url),
       repo: gh ? `${gh.owner}/${gh.repo}` : '',
     });
+  }
+
+  // 같은 분류 안에서 "다른 점"이 겹치면 구별이 안 되니까 잡아요.
+  const seenDiff = new Map();
+  for (const e of entries) {
+    const key = `${e.category}::${e.difference}`;
+    if (seenDiff.has(key)) {
+      problems.push({ file: `entries/${e.id}.md`, errors: [`"difference" 칸이 entries/${seenDiff.get(key)}.md 와 똑같아요. 둘이 어떻게 다른지 적어 주세요.`], warnings: [] });
+    } else seenDiff.set(key, e.id);
   }
 
   return { entries, categories, problems };

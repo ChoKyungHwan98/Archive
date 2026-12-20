@@ -95,10 +95,38 @@ async function githubMeta(repo, token) {
 }
 
 /**
+ * keep: true 자료의 내 복사본(포크)이 있는지 봐요.
+ * 포크 이름은 자료 파일 이름(id) 또는 원본 리포 이름, 둘 중 하나면 찾아요.
+ * @returns {Promise<{state: 'have'|'missing'|'unknown', url?: string}>}
+ */
+export async function findFork(upstream, { owner, id, token }) {
+  const headers = { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' };
+  if (token) headers.authorization = `Bearer ${token}`;
+  const names = [...new Set([id, upstream.split('/')[1]])];
+  let unknown = false;
+  for (const name of names) {
+    try {
+      const res = await fetchWithTimeout(`https://api.github.com/repos/${owner}/${name}`, { headers });
+      if (res.status === 404) continue;
+      if (!res.ok) { unknown = true; continue; }
+      const j = await res.json();
+      const parent = (j.parent?.full_name || '').toLowerCase();
+      const source = (j.source?.full_name || '').toLowerCase();
+      if (j.fork && (parent === upstream.toLowerCase() || source === upstream.toLowerCase())) {
+        return { state: 'have', url: j.html_url };
+      }
+    } catch {
+      unknown = true;
+    }
+  }
+  return { state: unknown ? 'unknown' : 'missing' };
+}
+
+/**
  * @param {object[]} entries loadAll()이 돌려준 자료들
  * @returns {Promise<Record<string, object>>} id별 자동 정보
  */
-export async function enrich(entries, { token = process.env.GITHUB_TOKEN, log = console.log } = {}) {
+export async function enrich(entries, { token = process.env.GITHUB_TOKEN, owner = '', log = console.log } = {}) {
   const checkedAt = new Date().toISOString();
   const results = await mapLimit(entries, 6, async (e) => {
     const host = new URL(e.url).hostname;
@@ -110,6 +138,10 @@ export async function enrich(entries, { token = process.env.GITHUB_TOKEN, log = 
     } else {
       info = await checkUrl(e.url);
     }
+    if (e.keep && e.repo && owner) {
+      // 원본이 옮겨졌으면 옮겨진 이름으로 찾아요.
+      info.fork = await findFork(info.movedTo || e.repo, { owner, id: e.id, token });
+    }
     if (info.status === 'dead' && !e.archive) {
       const wb = await waybackFor(e.url);
       if (wb) info.wayback = wb;
@@ -119,6 +151,12 @@ export async function enrich(entries, { token = process.env.GITHUB_TOKEN, log = 
   const meta = Object.fromEntries(results);
   const count = (s) => Object.values(meta).filter((m) => m.status === s).length;
   log(`링크 확인: 열림 ${count('ok')}, 끊김 ${count('dead')}, 확인 못 함 ${count('unknown')}, 건너뜀 ${count('skipped')}`);
+  const forks = entries.filter((e) => e.keep);
+  if (forks.length) {
+    const have = forks.filter((e) => meta[e.id]?.fork?.state === 'have').length;
+    log(`복사본(포크): 남길 자료 ${forks.length}개 중 ${have}개 있음`);
+    for (const e of forks) if (meta[e.id]?.fork?.state === 'missing') log(`  복사본 없음: entries/${e.id}.md → https://github.com/${e.repo}/fork`);
+  }
   for (const [id, m] of Object.entries(meta)) {
     if (m.status === 'dead') log(`  끊김: entries/${id}.md (${m.http})${m.wayback ? ` 보관본 ${m.wayback}` : ''}`);
   }

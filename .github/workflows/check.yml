@@ -1,5 +1,5 @@
 # 자료와 사이트를 검사해요. 모든 push와 PR에서 돌아요.
-# 자료 형식 검사 → 단위 테스트 → README 목록 확인 → 사이트 만들기 → 실제 브라우저로 화면 검사
+# 자료 형식 검사 → 단위 테스트(규칙 문서와 코드가 맞는지 포함) → README 목록 확인 → 사이트 만들기 → 1200개 시험 사이트 → 실제 브라우저로 화면 검사
 name: 검사
 
 on:
@@ -40,6 +40,9 @@ jobs:
 
       - name: 사이트 만들기
         run: npm run build
+
+      - name: 자료 1200개짜리 시험용 사이트 만들기 (화면이 버티는지 보려고)
+        run: npm run build:sample
 
       - name: 브라우저 설치
         run: npx playwright install --with-deps chromium

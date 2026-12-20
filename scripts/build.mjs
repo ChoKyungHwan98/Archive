@@ -10,20 +10,36 @@ import { TYPES } from './lib/schema.mjs';
 import { enrich } from './lib/enrich.mjs';
 
 const online = process.argv.includes('--online');
+// --sample 1200: 자료가 많을 때도 화면이 버티는지 보려고, 진짜 자료를 복제해 dist/big/ 에 시험용 사이트를 만들어요. (배포하지 않아요)
+const sampleArg = process.argv.indexOf('--sample');
+const sample = sampleArg !== -1 ? Number(process.argv[sampleArg + 1]) || 1200 : 0;
+const CONFIG = JSON.parse(await readFile(path.join(ROOT, 'data', 'config.json'), 'utf8'));
 const SITE_DIR = path.join(ROOT, 'site');
-const DIST_DIR = path.join(ROOT, 'dist');
+const DIST_DIR = sample ? path.join(ROOT, 'dist', 'big') : path.join(ROOT, 'dist');
 
-const { entries, categories, problems } = await loadAll();
+const loaded = await loadAll();
+const { categories, problems } = loaded;
+let { entries } = loaded;
 if (problems.length) console.log(formatProblems(problems));
 if (hasErrors(problems)) {
   console.error('\n자료에 오류가 있어 사이트를 만들지 않았어요. npm run validate 로 확인해 주세요.');
   process.exit(1);
 }
 
+if (sample) {
+  const base = entries;
+  entries = Array.from({ length: sample }, (_, i) => {
+    const e = base[i % base.length];
+    const n = Math.floor(i / base.length);
+    if (n === 0) return e;
+    return { ...e, id: `${e.id}-${n}`, title: `${e.title} ${n + 1}`, url: `${e.url}#${n}`, keep: false, added: e.added };
+  });
+}
+
 let meta = {};
 if (online) {
   try {
-    meta = await enrich(entries);
+    meta = await enrich(entries, { owner: CONFIG.owner });
   } catch (e) {
     console.warn(`자동 정보를 붙이지 못했어요 (사이트는 그대로 만들어요): ${e.message}`);
   }
@@ -38,6 +54,8 @@ const data = {
   version: 1,
   generatedAt: new Date().toISOString(),
   online,
+  owner: CONFIG.owner,
+  repo: CONFIG.repo,
   types: TYPES,
   categories: categories.map((c) => ({ ...c, count: entries.filter((e) => e.category === c.id).length })),
   entries: sorted.map((e) => ({ ...e, meta: meta[e.id] ?? null })),
@@ -84,6 +102,12 @@ const html = template
 await rm(DIST_DIR, { recursive: true, force: true });
 await mkdir(DIST_DIR, { recursive: true });
 await cp(SITE_DIR, DIST_DIR, { recursive: true, filter: (src) => !src.endsWith(`${path.sep}index.html`) || path.dirname(src) !== SITE_DIR });
+if (sample) {
+  await writeFile(path.join(DIST_DIR, 'index.html'), html, 'utf8');
+  await writeFile(path.join(DIST_DIR, 'data.json'), `${JSON.stringify(data)}\n`, 'utf8');
+  console.log(`시험용 사이트를 만들었어요: dist/big/ (자료 ${entries.length}개)`);
+  process.exit(0);
+}
 await writeFile(path.join(DIST_DIR, 'index.html'), html, 'utf8');
 await writeFile(path.join(DIST_DIR, 'data.json'), `${JSON.stringify(data, null, 2)}\n`, 'utf8');
 await writeFile(path.join(DIST_DIR, '.nojekyll'), '', 'utf8');
@@ -98,6 +122,12 @@ if (online && process.env.GITHUB_STEP_SUMMARY) {
   if (rows.length) {
     lines.push('| 자료 | 상태 | 응답 | 보관본 |', '|---|---|---|---|');
     for (const [e, m] of rows) lines.push(`| [${e.title}](${e.url}) (\`entries/${e.id}.md\`) | ${label[m.status]} | ${m.http || m.error || '-'} | ${m.wayback ? `[보기](${m.wayback})` : '-'} |`);
+  }
+  const keeps = sorted.filter((e) => e.keep);
+  if (keeps.length) {
+    const missing = keeps.filter((e) => meta[e.id]?.fork?.state !== 'have');
+    lines.push('', '## 복사본(포크)', '', `남길 자료 ${keeps.length}개 중 복사본 있음 ${keeps.length - missing.length}개`, '');
+    for (const e of missing) lines.push(`- ${e.title}: 아직 없음 → [포크하기](https://github.com/${e.repo}/fork)`);
   }
   await appendFile(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n`).catch(() => {});
 }

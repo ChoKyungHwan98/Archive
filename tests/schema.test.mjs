@@ -8,14 +8,16 @@ const ok = {
   title: '예시',
   url: 'https://github.com/owner/repo',
   type: 'repo',
-  category: 'game-dev',
+  category: 'game',
   tags: ['테스트', 'godot'],
-  summary: '예시로 만든 자료 한 줄 요약',
+  summary: '검사가 잘 되는지 확인하게 해 주는 예시',
+  difference: '진짜 자료가 아니라 테스트용으로 만든 자료예요.',
   why: '검사 코드를 확인할 때',
+  detail: '검사 규칙 단위 테스트에서 쓰는 가짜 자료. 모든 꼭 필요한 칸이 들어 있다.',
   added: '2026-12-20',
   source: '직접 모음',
 };
-const opts = { categoryIds: ['game-dev'], today: new Date('2026-12-20T00:00:00Z') };
+const opts = { categoryIds: ['game'], today: new Date('2026-12-20T00:00:00Z') };
 
 test('추적 꼬리표와 # 뒤쪽을 뺀다', () => {
   assert.equal(cleanUrl('https://github.com/a/b?utm_source=chatgpt.com'), 'https://github.com/a/b');
@@ -50,11 +52,28 @@ test('잘못된 칸을 잡는다', () => {
     [{ ...ok, url: 'https://example.com' }, 'type이 repo면'],
     [{ ...ok, url: 'javascript:alert(1)' }, 'http(s)'],
     [{ ...ok, title: undefined }, '"title" 칸이 비어'],
+    [{ ...ok, difference: undefined }, '"difference" 칸이 비어'],
+    [{ ...ok, detail: undefined }, '"detail" 칸이 비어'],
+    [{ ...ok, summary: '코드로 영상을 만드는 프로젝트에서 에이전트가 따를 가이드' }, '어려운 말'],
+    [{ ...ok, difference: 'API로 부르는 점이 다르다' }, '어려운 말'],
+    [{ ...ok, summary: '가'.repeat(51) }, '너무 길어요'],
+    [{ ...ok, difference: '가'.repeat(91) }, '너무 길어요'],
+    [{ ...ok, difference: ok.summary }, '"summary"와 "difference" 칸이 같아요'],
+    [{ ...ok, detail: ok.summary }, '"summary"와 "detail" 칸이 같아요'],
+    [{ ...ok, keep: 'yes' }, 'true 또는 false'],
+    [{ ...ok, type: 'site', url: 'https://example.com', keep: true }, '리포(type: repo)에만'],
   ];
   for (const [data, expected] of cases) {
     const r = checkEntry('example', data, opts);
     assert.ok(r.errors.some((e) => e.includes(expected)), `"${expected}" 오류가 나와야 해요. 실제: ${JSON.stringify(r.errors)}`);
   }
+});
+
+test('쉬운 말 검사는 영어 낱말 안의 글자를 잘못 잡지 않는다', () => {
+  // "rapid"나 "CLIP" 안의 글자는 어려운 말 "API", "CLI"가 아니에요.
+  const r = checkEntry('example', { ...ok, summary: 'rapid 하게 그림을 그리게 해 주는 도구' }, opts);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(checkEntry('example', { ...ok, keep: true }, opts).errors, []);
 });
 
 test('GitHub 리포 주소를 나눈다', () => {

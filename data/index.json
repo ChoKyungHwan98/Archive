@@ -1,0 +1,625 @@
+{
+  "note": "자동으로 만드는 파일이에요. 직접 고치지 말고 entries/ 를 고친 뒤 npm run sync 를 실행하세요.",
+  "count": 35,
+  "categories": [
+    {
+      "id": "game",
+      "name": "게임 만들기",
+      "count": 4
+    },
+    {
+      "id": "web-ui",
+      "name": "웹 화면 만들기",
+      "count": 7
+    },
+    {
+      "id": "web-motion",
+      "name": "웹페이지에 움직임 넣기",
+      "count": 7
+    },
+    {
+      "id": "web-graphics",
+      "name": "웹에 2D·3D 그림 넣기",
+      "count": 3
+    },
+    {
+      "id": "video",
+      "name": "영상·이미지·목소리 만들기",
+      "count": 7
+    },
+    {
+      "id": "drawing",
+      "name": "도식·그림 그리기",
+      "count": 2
+    },
+    {
+      "id": "assistant",
+      "name": "내 AI 비서 두기",
+      "count": 3
+    },
+    {
+      "id": "inspiration",
+      "name": "사이트 참고",
+      "count": 2
+    }
+  ],
+  "entries": [
+    {
+      "id": "21st-dev",
+      "title": "21st.dev",
+      "url": "https://21st.dev/",
+      "type": "site",
+      "category": "web-ui",
+      "tags": [
+        "react",
+        "tailwind",
+        "컴포넌트"
+      ],
+      "summary": "웹사이트에 바로 쓰는 버튼, 카드 같은 화면 부품 사이트",
+      "difference": "부품 수가 가장 많아요(1만 개 넘음). 미리 보고 바로 가져와요.",
+      "added": "2026-12-20",
+      "file": "entries/21st-dev.md"
+    },
+    {
+      "id": "affectui",
+      "title": "affectUI",
+      "url": "https://github.com/flohoeller/affectui",
+      "type": "repo",
+      "category": "web-ui",
+      "tags": [
+        "react",
+        "에이전트 ui",
+        "컴포넌트"
+      ],
+      "summary": "AI 기능이 들어간 화면을 빨리 만드는 부품",
+      "difference": "대화, 실행 기록, 승인 버튼처럼 AI 기능 화면 전용이에요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/affectui.md"
+    },
+    {
+      "id": "anime-js",
+      "title": "Anime.js",
+      "url": "https://github.com/juliangarnier/anime",
+      "type": "repo",
+      "category": "web-motion",
+      "tags": [
+        "애니메이션",
+        "javascript",
+        "svg"
+      ],
+      "summary": "웹페이지의 글자와 도형을 원하는 대로 움직이는 도구",
+      "difference": "React 없이도 돼요. 글자와 SVG 도형 움직임을 세밀하게 조절해요.",
+      "added": "2026-12-20",
+      "file": "entries/anime-js.md"
+    },
+    {
+      "id": "awesome-design-md",
+      "title": "awesome-design-md",
+      "url": "https://github.com/VoltAgent/awesome-design-md",
+      "type": "repo",
+      "category": "web-ui",
+      "tags": [
+        "design.md",
+        "디자인 시스템",
+        "ui"
+      ],
+      "summary": "유명 사이트 분위기대로 AI가 화면을 만들게 하는 참고 파일",
+      "difference": "부품이 아니라 \"이 사이트처럼 만들어 줘\"에 쓰는 디자인 설명서예요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/awesome-design-md.md"
+    },
+    {
+      "id": "basement-studio",
+      "title": "basement.studio",
+      "url": "https://basement.studio/",
+      "type": "site",
+      "category": "inspiration",
+      "tags": [
+        "스튜디오",
+        "브랜딩",
+        "다크 테마"
+      ],
+      "summary": "어둡고 세련된 디자인 스튜디오 사이트",
+      "difference": "3D보다 글자, 배치, 색으로 세련됨을 보여 주는 쪽이에요.",
+      "added": "2026-12-20",
+      "file": "entries/basement-studio.md"
+    },
+    {
+      "id": "bruno-simon",
+      "title": "Bruno Simon 포트폴리오",
+      "url": "https://bruno-simon.com/",
+      "type": "site",
+      "category": "inspiration",
+      "tags": [
+        "3d",
+        "three.js",
+        "포트폴리오"
+      ],
+      "summary": "자동차를 몰며 구경하는 3D 포트폴리오 사이트",
+      "difference": "3D와 물리 효과로 직접 만지며 노는 느낌이 핵심이에요.",
+      "added": "2026-12-20",
+      "file": "entries/bruno-simon.md"
+    },
+    {
+      "id": "claude-code-game-studios",
+      "title": "Claude Code Game Studios",
+      "url": "https://github.com/donchitos/claude-code-game-studios",
+      "type": "repo",
+      "category": "game",
+      "tags": [
+        "claude code",
+        "에이전트",
+        "godot",
+        "unity",
+        "unreal"
+      ],
+      "summary": "Claude Code를 게임 개발팀처럼 쓰게 해 주는 틀",
+      "difference": "역할별 AI 수십 명이 팀처럼 나눠 일해요. Godot, Unity, Unreal 다 돼요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/claude-code-game-studios.md"
+    },
+    {
+      "id": "diagram-design",
+      "title": "diagram-design",
+      "url": "https://github.com/cathrynlavery/diagram-design",
+      "type": "repo",
+      "category": "drawing",
+      "tags": [
+        "다이어그램",
+        "svg",
+        "스킬"
+      ],
+      "summary": "AI가 깔끔한 구조도와 흐름도를 그려 주게 하는 스킬",
+      "difference": "직접 그리지 않고 AI에게 시켜서 그려요. 그림 종류가 45가지예요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/diagram-design.md"
+    },
+    {
+      "id": "emilkowalski-skills",
+      "title": "Emil Kowalski Skills",
+      "url": "https://github.com/emilkowalski/skills",
+      "type": "repo",
+      "category": "web-ui",
+      "tags": [
+        "애니메이션",
+        "ui",
+        "스킬"
+      ],
+      "summary": "AI가 만든 화면의 움직임을 자연스럽게 다듬어 주는 스킬",
+      "difference": "화면을 새로 만들지 않고, 이미 만든 화면의 움직임 품질을 높여요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/emilkowalski-skills.md"
+    },
+    {
+      "id": "excalidraw",
+      "title": "Excalidraw",
+      "url": "https://github.com/excalidraw/excalidraw",
+      "type": "repo",
+      "category": "drawing",
+      "tags": [
+        "화이트보드",
+        "다이어그램",
+        "협업"
+      ],
+      "summary": "손그림 느낌으로 도식과 메모를 그리는 화이트보드",
+      "difference": "직접 손으로 그려요. 여럿이 같이 그릴 수 있어요.",
+      "added": "2026-12-20",
+      "file": "entries/excalidraw.md"
+    },
+    {
+      "id": "gifenc",
+      "title": "gifenc",
+      "url": "https://github.com/mattdesl/gifenc",
+      "type": "repo",
+      "category": "web-motion",
+      "tags": [
+        "gif",
+        "인코더",
+        "javascript"
+      ],
+      "summary": "웹에서 만든 움직임을 GIF 파일로 저장해 주는 도구",
+      "difference": "움직이게 하는 도구가 아니라, 만든 움직임을 GIF로 저장하는 도구예요.",
+      "added": "2026-12-20",
+      "file": "entries/gifenc.md"
+    },
+    {
+      "id": "godogen",
+      "title": "Godogen",
+      "url": "https://github.com/htdt/godogen",
+      "type": "repo",
+      "category": "game",
+      "tags": [
+        "에이전트",
+        "godot",
+        "three.js",
+        "게임 제작"
+      ],
+      "summary": "AI가 게임을 처음부터 직접 만들게 해 주는 도구",
+      "difference": "사람 손을 거의 안 대고 AI가 그림 만들기부터 실행 확인까지 끝까지 해요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/godogen.md"
+    },
+    {
+      "id": "hermes-desktop",
+      "title": "Hermes Desktop",
+      "url": "https://github.com/fathah/hermes-desktop",
+      "type": "repo",
+      "category": "assistant",
+      "tags": [
+        "hermes agent",
+        "데스크톱 앱"
+      ],
+      "summary": "Hermes AI 비서를 컴퓨터 앱으로 쓰게 해 주는 프로그램",
+      "difference": "Hermes를 내 컴퓨터 앱으로 써요. 설치와 설정을 화면에서 해요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/hermes-desktop.md"
+    },
+    {
+      "id": "hermes-webui",
+      "title": "Hermes WebUI",
+      "url": "https://github.com/nesquena/hermes-webui",
+      "type": "repo",
+      "category": "assistant",
+      "tags": [
+        "hermes agent",
+        "셀프 호스팅",
+        "웹 화면"
+      ],
+      "summary": "Hermes AI 비서를 브라우저에서 쓰게 해 주는 화면",
+      "difference": "Hermes를 브라우저로 써요. 서버에 두고 어디서나 접속해요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/hermes-webui.md"
+    },
+    {
+      "id": "konva",
+      "title": "Konva",
+      "url": "https://github.com/konvajs/konva",
+      "type": "repo",
+      "category": "web-graphics",
+      "tags": [
+        "canvas",
+        "2d",
+        "편집기"
+      ],
+      "summary": "웹에서 끌어다 놓는 그림판이나 편집 화면을 만드는 도구",
+      "difference": "끌어다 놓기, 선택하기 같은 편집 기능이 처음부터 들어 있어요.",
+      "added": "2026-12-20",
+      "file": "entries/konva.md"
+    },
+    {
+      "id": "lottie-web",
+      "title": "lottie-web",
+      "url": "https://github.com/airbnb/lottie-web",
+      "type": "repo",
+      "category": "web-motion",
+      "tags": [
+        "애프터 이펙트",
+        "애니메이션",
+        "json"
+      ],
+      "summary": "애프터 이펙트로 만든 애니메이션을 웹에 그대로 넣는 도구",
+      "difference": "코드로 움직임을 짜지 않고, 디자이너가 만든 애니메이션 파일을 그대로 틀어요.",
+      "added": "2026-12-20",
+      "file": "entries/lottie-web.md"
+    },
+    {
+      "id": "lume",
+      "title": "Lume",
+      "url": "https://github.com/lume/lume",
+      "type": "repo",
+      "category": "web-graphics",
+      "tags": [
+        "3d",
+        "webgl",
+        "html"
+      ],
+      "summary": "웹페이지에 3D 장면을 쉽게 넣는 도구",
+      "difference": "2D가 아니라 3D예요. HTML 태그를 쓰듯 3D 장면을 적어요.",
+      "added": "2026-12-20",
+      "file": "entries/lume.md"
+    },
+    {
+      "id": "m3e-canvas",
+      "title": "M3E Canvas",
+      "url": "https://github.com/lnkiai/m3e-canvas",
+      "type": "repo",
+      "category": "web-ui",
+      "tags": [
+        "ui 스케치",
+        "material 3",
+        "프롬프트"
+      ],
+      "summary": "앱 화면을 그려 보고 AI에게 그대로 만들어 달라고 하는 도구",
+      "difference": "코드 없이 화면을 그리고 화면 사이 흐름까지 정한 뒤 AI에게 넘겨요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/m3e-canvas.md"
+    },
+    {
+      "id": "manim",
+      "title": "Manim",
+      "url": "https://github.com/ManimCommunity/manim",
+      "type": "repo",
+      "category": "video",
+      "tags": [
+        "python",
+        "수학",
+        "설명 영상"
+      ],
+      "summary": "코드로 수학과 그래프 설명 영상을 만드는 도구",
+      "difference": "수학 공식과 그래프 설명에 강해요. 파이썬으로 써요.",
+      "added": "2026-12-20",
+      "file": "entries/manim.md"
+    },
+    {
+      "id": "motion",
+      "title": "Motion",
+      "url": "https://github.com/motiondivision/motion",
+      "type": "repo",
+      "category": "web-motion",
+      "tags": [
+        "react",
+        "애니메이션",
+        "javascript"
+      ],
+      "summary": "웹페이지의 버튼과 화면이 부드럽게 움직이게 해 주는 도구",
+      "difference": "React로 만든 사이트라면 가장 무난한 선택이에요. 손이 가장 덜 가요.",
+      "added": "2026-12-20",
+      "file": "entries/motion.md"
+    },
+    {
+      "id": "motion-canvas",
+      "title": "Motion Canvas",
+      "url": "https://github.com/motion-canvas/motion-canvas",
+      "type": "repo",
+      "category": "video",
+      "tags": [
+        "typescript",
+        "설명 영상",
+        "편집기"
+      ],
+      "summary": "코드로 설명 영상을 만들고 바로 미리 보는 도구",
+      "difference": "편집 화면에서 바로 보며 맞춰요. 내레이션에 맞추기 편해요.",
+      "added": "2026-12-20",
+      "file": "entries/motion-canvas.md"
+    },
+    {
+      "id": "ola",
+      "title": "Ola",
+      "url": "https://github.com/franciscop/ola",
+      "type": "repo",
+      "category": "web-motion",
+      "tags": [
+        "숫자",
+        "보간",
+        "애니메이션"
+      ],
+      "summary": "점수 같은 숫자가 부드럽게 올라가게 해 주는 작은 도구",
+      "difference": "점수, 카운트처럼 숫자가 올라가는 연출에만 쓰는 가장 작은 도구예요.",
+      "added": "2026-12-20",
+      "file": "entries/ola.md"
+    },
+    {
+      "id": "pdfcn",
+      "title": "pdfcn",
+      "url": "https://github.com/shadcn-labs/pdfcn",
+      "type": "repo",
+      "category": "web-ui",
+      "tags": [
+        "react",
+        "pdf",
+        "컴포넌트"
+      ],
+      "summary": "웹에서 PDF 문서를 만들어 내려받게 해 주는 부품",
+      "difference": "화면이 아니라 PDF 파일을 만들어 내요.",
+      "added": "2026-12-20",
+      "file": "entries/pdfcn.md"
+    },
+    {
+      "id": "piskel",
+      "title": "Piskel",
+      "url": "https://github.com/piskelapp/piskel",
+      "type": "repo",
+      "category": "game",
+      "tags": [
+        "픽셀 아트",
+        "스프라이트",
+        "애니메이션"
+      ],
+      "summary": "브라우저에서 바로 쓰는 도트 그림 편집기",
+      "difference": "설치 없이 바로 그려요. 도트 그림과 스프라이트 전용이에요.",
+      "added": "2026-12-20",
+      "file": "entries/piskel.md"
+    },
+    {
+      "id": "pngal",
+      "title": "PNGAL",
+      "url": "https://github.com/1mm-module/PNGAL",
+      "type": "repo",
+      "category": "game",
+      "tags": [
+        "캐릭터",
+        "psd",
+        "스프라이트",
+        "윈도우"
+      ],
+      "summary": "그림 한 장을 눈 깜빡이고 말하는 캐릭터로 만드는 도구",
+      "difference": "새로 그리지 않고 있는 그림(PNG, PSD)을 움직이게 해요. 윈도우 전용이에요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/pngal.md"
+    },
+    {
+      "id": "premiere-pro-mcp",
+      "title": "Adobe Premiere Pro MCP",
+      "url": "https://github.com/hetpatel-11/Adobe_Premiere_Pro_MCP",
+      "type": "repo",
+      "category": "video",
+      "tags": [
+        "mcp",
+        "프리미어 프로",
+        "영상 편집"
+      ],
+      "summary": "AI가 프리미어 프로로 영상을 대신 편집하게 해 주는 연결 도구",
+      "difference": "프리미어 프로가 있어야 해요. AI가 프리미어를 직접 조작해요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/premiere-pro-mcp.md"
+    },
+    {
+      "id": "remotion-skills",
+      "title": "Remotion Agent Skills",
+      "url": "https://github.com/remotion-dev/skills",
+      "type": "repo",
+      "category": "video",
+      "tags": [
+        "remotion",
+        "영상",
+        "스킬"
+      ],
+      "summary": "AI로 모션 그래픽 영상을 만들게 해 주는 스킬",
+      "difference": "AI에게 \"Remotion으로 이런 영상 만들어 줘\"라고 할 때 같이 주는 설명서예요.",
+      "added": "2026-12-20",
+      "file": "entries/remotion-skills.md"
+    },
+    {
+      "id": "shifty",
+      "title": "Shifty",
+      "url": "https://github.com/jeremyckahn/shifty",
+      "type": "repo",
+      "category": "web-motion",
+      "tags": [
+        "트윈",
+        "typescript",
+        "애니메이션"
+      ],
+      "summary": "숫자나 위치가 부드럽게 바뀌게 해 주는 작은 도구",
+      "difference": "값 하나가 A에서 B로 부드럽게 바뀌는 것만 해요. 작고 빨라요.",
+      "added": "2026-12-20",
+      "file": "entries/shifty.md"
+    },
+    {
+      "id": "talorys",
+      "title": "Talorys",
+      "url": "https://github.com/rociiu/talorys",
+      "type": "repo",
+      "category": "assistant",
+      "tags": [
+        "개인 비서",
+        "cloudflare",
+        "셀프 호스팅"
+      ],
+      "summary": "내 Cloudflare 계정에 두고 쓰는 무료 개인 AI 비서",
+      "difference": "서버 없이 Cloudflare 계정만 있으면 돼요. 할 일과 알림까지 있어요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/talorys.md"
+    },
+    {
+      "id": "tweenjs",
+      "title": "TweenJS",
+      "url": "https://github.com/CreateJS/TweenJS",
+      "type": "repo",
+      "category": "web-motion",
+      "tags": [
+        "트윈",
+        "javascript",
+        "createjs"
+      ],
+      "summary": "값이 시간에 따라 부드럽게 바뀌게 해 주는 도구",
+      "difference": "Shifty와 하는 일이 비슷해요. CreateJS를 같이 쓸 때 맞고, 요즘도 관리되는지는 확인 못 했어요.",
+      "added": "2026-12-20",
+      "file": "entries/tweenjs.md"
+    },
+    {
+      "id": "two-js",
+      "title": "Two.js",
+      "url": "https://github.com/jonobr1/two.js",
+      "type": "repo",
+      "category": "web-graphics",
+      "tags": [
+        "2d",
+        "webgl",
+        "svg"
+      ],
+      "summary": "웹에서 간단한 2D 그림과 움직임을 그리는 도구",
+      "difference": "셋 중 가장 가볍고 단순해요. 같은 그림을 여러 방식(SVG, 캔버스, WebGL)으로 그려요.",
+      "added": "2026-12-20",
+      "file": "entries/two-js.md"
+    },
+    {
+      "id": "univer",
+      "title": "Univer",
+      "url": "https://github.com/dream-num/univer",
+      "type": "repo",
+      "category": "web-ui",
+      "tags": [
+        "스프레드시트",
+        "문서 편집기",
+        "툴킷"
+      ],
+      "summary": "엑셀 같은 표 편집 기능을 내 사이트에 넣는 도구",
+      "difference": "셀을 고칠 수 있는 표를 통째로 넣어요. 문서와 슬라이드 편집도 돼요.",
+      "added": "2026-12-20",
+      "file": "entries/univer.md"
+    },
+    {
+      "id": "upscayl",
+      "title": "Upscayl",
+      "url": "https://github.com/upscayl/upscayl",
+      "type": "repo",
+      "category": "video",
+      "tags": [
+        "이미지",
+        "업스케일",
+        "데스크톱 앱"
+      ],
+      "summary": "작고 흐린 이미지를 크고 선명하게 바꿔 주는 프로그램",
+      "difference": "영상이 아니라 사진용이에요. 그래픽카드가 있어야 해요.",
+      "added": "2026-12-20",
+      "file": "entries/upscayl.md"
+    },
+    {
+      "id": "video-use",
+      "title": "video-use",
+      "url": "https://github.com/browser-use/video-use",
+      "type": "repo",
+      "category": "video",
+      "tags": [
+        "영상 편집",
+        "에이전트",
+        "자막"
+      ],
+      "summary": "찍은 영상을 AI가 알아서 자르고 자막까지 넣어 주는 도구",
+      "difference": "새 영상을 만드는 게 아니라 찍어 둔 영상을 다듬어요. 프리미어 없이 돼요.",
+      "added": "2026-12-20",
+      "file": "entries/video-use.md"
+    },
+    {
+      "id": "voicestudio",
+      "title": "VoiceStudio",
+      "url": "https://github.com/debpalash/VoiceStudio",
+      "type": "repo",
+      "category": "video",
+      "tags": [
+        "음성",
+        "tts",
+        "더빙",
+        "로컬"
+      ],
+      "summary": "목소리 복제, 더빙, 받아쓰기를 내 컴퓨터에서 하는 앱",
+      "difference": "목소리 전용이에요. 인터넷에 올리지 않고 내 컴퓨터에서 돌아가요.",
+      "keep": true,
+      "added": "2026-12-20",
+      "file": "entries/voicestudio.md"
+    }
+  ]
+}

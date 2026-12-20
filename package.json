@@ -9,9 +9,11 @@
   },
   "scripts": {
     "new": "node scripts/new-entry.mjs",
+    "find": "node scripts/find.mjs",
     "validate": "node scripts/validate.mjs",
     "build": "node scripts/build.mjs",
     "build:online": "node scripts/build.mjs --online",
+    "build:sample": "node scripts/build.mjs --sample 1200",
     "sync": "node scripts/sync-readme.mjs",
     "serve": "node scripts/serve.mjs",
     "check": "npm run validate && npm run sync -- --check && npm run build && npm test",
