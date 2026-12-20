@@ -127,7 +127,6 @@ export async function loadAll({ today = new Date() } = {}) {
       source: data.source.trim(),
       sourceUrl: data.source_url ?? '',
       archive: data.archive ?? '',
-      keep: data.keep === true,
       image: data.image ?? '',
       details: parts.body,
       domain: domainOf(data.url),

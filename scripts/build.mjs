@@ -32,7 +32,7 @@ if (sample) {
     const e = base[i % base.length];
     const n = Math.floor(i / base.length);
     if (n === 0) return e;
-    return { ...e, id: `${e.id}-${n}`, title: `${e.title} ${n + 1}`, url: `${e.url}#${n}`, keep: false, added: e.added };
+    return { ...e, id: `${e.id}-${n}`, title: `${e.title} ${n + 1}`, url: `${e.url}#${n}`, added: e.added };
   });
 }
 
@@ -122,12 +122,6 @@ if (online && process.env.GITHUB_STEP_SUMMARY) {
   if (rows.length) {
     lines.push('| 자료 | 상태 | 응답 | 보관본 |', '|---|---|---|---|');
     for (const [e, m] of rows) lines.push(`| [${e.title}](${e.url}) (\`entries/${e.id}.md\`) | ${label[m.status]} | ${m.http || m.error || '-'} | ${m.wayback ? `[보기](${m.wayback})` : '-'} |`);
-  }
-  const keeps = sorted.filter((e) => e.keep);
-  if (keeps.length) {
-    const missing = keeps.filter((e) => meta[e.id]?.fork?.state !== 'have');
-    lines.push('', '## 복사본(포크)', '', `남길 자료 ${keeps.length}개 중 복사본 있음 ${keeps.length - missing.length}개`, '');
-    for (const e of missing) lines.push(`- ${e.title}: 아직 없음 → [포크하기](https://github.com/${e.repo}/fork)`);
   }
   await appendFile(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n`).catch(() => {});
 }

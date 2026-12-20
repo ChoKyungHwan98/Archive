@@ -44,16 +44,15 @@ async function noOverflow(page) {
   expect(widths.wide, '화면 밖으로 넘치는 요소').toEqual([]);
 }
 
-test('첫 화면: 하고 싶은 일 타일, 카드, 분류가 나오고 오류가 없다', async ({ page }, info) => {
+test('첫 화면: 카드와 분류가 나오고 오류가 없다', async ({ page }, info) => {
   const errors = watchErrors(page);
   await page.goto('/');
   await settle(page);
   await expect(page.locator('.card')).toHaveCount(groupedCount(GROUP_CAP.cards));
   await expect(page.locator('.group')).toHaveCount(data.categories.filter((c) => c.count > 0).length);
-  await expect(page.locator('.ptile')).toHaveCount(data.categories.filter((c) => c.count > 0).length);
   await expect(page.locator('[data-result-count]')).toContainText(`${TOTAL}개`);
-  // 흘러가던 태그 줄은 뺐어요.
-  await expect(page.locator('.marquee')).toHaveCount(0);
+  // 흘러가던 태그 줄과 "무엇을 하고 싶나요?" 타일은 뺐어요.
+  await expect(page.locator('.marquee, .ptile, .purpose')).toHaveCount(0);
   // 모든 카드에 쉬운 한 줄 설명과 "다른 점"이 있어요.
   const missing = await page.locator('.card').evaluateAll((cards) => cards.filter((c) => !c.querySelector('.card-summary')?.textContent || !c.querySelector('.card-diff')?.textContent).length);
   expect(missing).toBe(0);
@@ -65,15 +64,6 @@ test('첫 화면: 하고 싶은 일 타일, 카드, 분류가 나오고 오류�
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-2-cards.png` });
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-0-full.png`, fullPage: true });
   expect(errors).toEqual([]);
-});
-
-test('타일을 누르면 그 분류만 보여 준다', async ({ page }) => {
-  await page.goto('/');
-  await settle(page, 300);
-  const c = data.categories.find((x) => x.count > 0);
-  await page.locator(`.ptile[data-cat="${c.id}"]`).click();
-  await expect(page).toHaveURL(new RegExp(`cat=${c.id}`));
-  await expect(page.locator('.card')).toHaveCount(Math.min(c.count, PAGE.cards));
 });
 
 test('검색: 모든 칸에서 찾고, 지우면 돌아온다', async ({ page }) => {
@@ -111,7 +101,8 @@ test('분류와 종류로 거른다', async ({ page }) => {
     return Math.max(Math.abs(a.left - b.left), Math.abs(a.width - b.width));
   });
   expect(gap).toBeLessThan(2);
-  await page.locator('.seg-btn[data-type="repo"]').click();
+  await page.locator('[data-filter-toggle]').click();
+  await page.locator('[data-filters] .fchip[data-type="repo"]').click();
   await expect(page.locator('.card')).toHaveCount(data.entries.filter((e) => e.category === cat.id && e.type === 'repo').length);
   await page.locator('[data-reset]').click();
   await expect(page.locator('.card')).toHaveCount(groupedCount(GROUP_CAP.cards));
@@ -183,13 +174,9 @@ test('자세히 보기: 열고, 같은 분류와 복사본을 보여 주고, 닫
   await expect(sheet).not.toHaveAttribute('open', '');
   await expect(page).not.toHaveURL(/#\//);
 
-  const kept = data.entries.find((e) => e.keep);
-  if (kept) {
-    await page.goto(`/#/${kept.id}`);
-    await settle(page, 400);
-    await expect(page.locator('.d-fork')).toBeVisible();
-    await expect(page.locator('.d-fork a')).toHaveAttribute('href', kept.meta?.fork?.state === 'have' ? kept.meta.fork.url : `https://github.com/${kept.repo}/fork`);
-  }
+  // 포크하라고 권하는 표시는 없어요. 포크가 있을 때만 "내 복사본" 버튼이 붙어요.
+  await expect(page.locator('text=포크하기')).toHaveCount(0);
+  await expect(page.locator('text=복사본 남길 것')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

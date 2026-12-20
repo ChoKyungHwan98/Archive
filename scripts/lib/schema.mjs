@@ -11,6 +11,15 @@ export const FIELDS = Object.fromEntries(
 );
 // summary(한 줄 설명)와 difference(다른 점)에 쓰지 않는 어려운 말.
 export const JARGON = SCHEMA.jargon;
+// summary, difference에 그대로 써도 되는 영어 이름 (그 밖의 영어는 자료 이름에 있는 낱말만 돼요)
+export const PLAIN_NAMES = SCHEMA.plain_names.names;
+
+/** 글에서 설명 없이 쓴 영어 낱말을 찾아요. 숫자로 시작하는 것(2D, 3D)과 한 글자는 빼요. */
+export function unknownEnglish(text, title = '') {
+  const allowed = new Set([...PLAIN_NAMES, ...(String(title).match(/[A-Za-z][A-Za-z0-9]*/g) || [])].map((w) => w.toLowerCase()));
+  const words = String(text).match(/(?<![A-Za-z0-9])[A-Za-z][A-Za-z0-9]+/g) || [];
+  return [...new Set(words.filter((w) => !allowed.has(w.toLowerCase())))];
+}
 
 export const FILENAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 export const GITHUB_REPO_RE = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/?$/;
@@ -114,6 +123,8 @@ export function checkEntry(id, data, { categoryIds, today = new Date() }) {
         if (/\bTODO\b/.test(v)) err(`"${key}" 칸에 TODO가 남아 있어요.`);
         const found = JARGON.filter((w) => (/^[A-Z]+$/.test(w) ? new RegExp(`\\b${w}\\b`).test(t) : t.includes(w)));
         if (found.length) err(`"${key}" 칸에 어려운 말(${found.join(', ')})이 있어요. 무엇을 할 수 있는지 쉬운 말로 바꾸고, 정확한 설명은 detail 칸에 적어 주세요.`);
+        const eng = unknownEnglish(t, data.title);
+        if (eng.length) err(`"${key}" 칸에 설명 없는 영어(${eng.join(', ')})가 있어요. 개발을 모르는 사람이 알아듣게 우리말로 풀어 주세요. 꼭 필요한 이름이면 data/schema.json 의 plain_names 에 더해요.`);
         break;
       }
       case 'url': {
@@ -127,9 +138,6 @@ export function checkEntry(id, data, { categoryIds, today = new Date() }) {
         if (cleaned !== v) err(`"${key}" 칸 주소에 추적 꼬리표나 # 뒤쪽이 남아 있어요. 이렇게 바꿔 주세요: ${cleaned}`);
         break;
       }
-      case 'bool':
-        if (typeof v !== 'boolean') err(`"${key}" 칸은 true 또는 false 여야 해요. (지금: ${v})`);
-        break;
       case 'enum':
         if (!rule.values.includes(v)) err(`"${key}" 칸은 ${rule.values.join(', ')} 중 하나여야 해요. (지금: ${v})`);
         break;
@@ -174,9 +182,6 @@ export function checkEntry(id, data, { categoryIds, today = new Date() }) {
   }
   if (data.type !== 'repo' && typeof data.url === 'string' && GITHUB_REPO_RE.test(data.url)) {
     warnings.push('GitHub 리포 주소인데 type이 repo가 아니에요.');
-  }
-  if (data.keep === true && data.type !== 'repo') {
-    err('"keep: true"는 GitHub 리포(type: repo)에만 쓸 수 있어요. 사이트는 archive 칸에 보관본 주소를 적어 주세요.');
   }
   if (typeof data.archive === 'string' && !/^https:\/\/web\.archive\.org\//.test(data.archive)) {
     warnings.push('"archive" 칸은 보통 웨이백 머신(web.archive.org) 주소예요.');

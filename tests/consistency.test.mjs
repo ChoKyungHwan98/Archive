@@ -33,6 +33,13 @@ test('쓰지 않는 말 목록이 AGENTS.md 와 data/schema.json 에서 같다',
   assert.deepEqual([...inDoc].sort(), [...schema.jargon].sort());
 });
 
+test('그대로 써도 되는 영어 이름 목록이 AGENTS.md 와 data/schema.json 에서 같다', () => {
+  const line = agents.split('\n').find((l) => l.includes('`plain_names` 에 있어요:')) ?? '';
+  assert.ok(line, 'AGENTS.md 에 plain_names 목록 줄이 없어요.');
+  const inDoc = [...line.split('에 있어요:')[1].split('(')[0].matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  assert.deepEqual([...inDoc].sort(), [...schema.plain_names.names].sort());
+});
+
 test('새 자료 틀에 꼭 필요한 칸이 모두 있다', () => {
   const tpl = read('scripts/new-entry.mjs');
   for (const [key, rule] of Object.entries(schema.fields)) {

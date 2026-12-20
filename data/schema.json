@@ -99,11 +99,6 @@
       "required": false,
       "kind": "url",
       "help": "카드 표지 이미지 주소"
-    },
-    "keep": {
-      "required": false,
-      "kind": "bool",
-      "help": "원본이 사라져도 남도록 내 GitHub에 포크(복사본)해 둘 리포면 true. type이 repo일 때만"
     }
   },
   "jargon": [
@@ -130,5 +125,24 @@
     "API",
     "SDK",
     "CLI"
-  ]
+  ],
+  "plain_names": {
+    "description": "summary와 difference에 그대로 써도 되는 영어 이름. 여기 없고 자료 title에도 없는 영어 낱말은 검사가 막아요. 개발을 모르는 사람도 아는 이름만 넣어요.",
+    "names": [
+      "AI",
+      "GIF",
+      "PNG",
+      "PSD",
+      "PDF",
+      "Live2D",
+      "Claude",
+      "Code",
+      "Godot",
+      "Unity",
+      "Unreal",
+      "Cloudflare",
+      "YouTube",
+      "Excel"
+    ]
+  }
 }

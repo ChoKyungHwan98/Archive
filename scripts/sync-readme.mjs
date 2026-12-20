@@ -67,7 +67,6 @@ const index = {
       tags: e.tags,
       summary: e.summary,
       difference: e.difference,
-      ...(e.keep ? { keep: true } : {}),
       added: e.added,
       file: `entries/${e.id}.md`,
     })),

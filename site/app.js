@@ -191,7 +191,8 @@ function withTransition(update, { theme = false } = {}) {
 const SORTS = ['category', 'recent', 'stars', 'name'];
 const VIEWS = ['cards', 'list'];
 // 태그 말고 더 거를 수 있는 조건
-const FLAGS = { note: '직접 쓴 메모', keep: '복사본 남기는 것', dead: '링크 문제' };
+const FLAGS = { note: '직접 쓴 메모', dead: '링크 문제' };
+const SORT_LABELS = { category: '분류별로', recent: '최근 추가순', stars: '별 많은 순', name: '이름순' };
 const MAX_PICKS = 4;
 // 자료가 많아도 화면이 끝없이 길어지지 않게: 분류별로 볼 때는 분류마다 몇 개만, 한 줄로 볼 때는 조금씩 나눠서 그려요.
 const GROUP_CAP = { cards: 8, list: 12 };
@@ -250,7 +251,6 @@ function terms() {
 
 function hasFlag(e, f) {
   if (f === 'note') return Boolean(e.note);
-  if (f === 'keep') return Boolean(e.keep || e.meta?.fork?.state === 'have');
   if (f === 'dead') return e.meta?.status === 'dead' || Boolean(e.meta?.archivedRepo);
   return false;
 }
@@ -363,8 +363,6 @@ function coverEl(e, { big = false } = {}) {
 function badges(e) {
   const out = [];
   if (e.note) out.push(el('span', { class: 'badge badge-note', text: '메모', title: '직접 쓴 메모가 있어요' }));
-  if (e.meta?.fork?.state === 'have') out.push(el('span', { class: 'badge badge-fork', text: '복사본', title: '내 GitHub에 복사본(포크)이 있어요' }));
-  else if (e.keep) out.push(el('span', { class: 'badge badge-fork is-todo', text: '복사본 남길 것', title: '복사본을 남기기로 한 자료예요' }));
   return out;
 }
 
@@ -409,7 +407,6 @@ function cardEl(e, ts) {
       el('h3', { class: 'card-title' }, entryLink(e, 'card-link', ts)),
       el('p', { class: 'card-summary' }, highlight(e.summary, ts)),
       e.difference ? el('p', { class: 'card-diff' }, el('span', { class: 'card-diff-label', text: '다른 점' }), highlight(e.difference, ts)) : null,
-      el('ul', { class: 'card-tags', 'aria-label': '태그' }, (e.tags || []).slice(0, 4).map((t) => el('li', { text: t }))),
     ),
     foot,
   );
@@ -586,12 +583,6 @@ function updateControls(list) {
   }
   moveIndicator($('[data-chip-indicator]'), $('.chip[aria-selected="true"]'));
 
-  for (const b of $$('.seg-btn', $('[data-types]'))) {
-    const sel = b.dataset.type === state.type;
-    b.setAttribute('aria-checked', String(sel));
-    b.tabIndex = sel ? 0 : -1;
-  }
-  moveIndicator($('.seg-indicator'), $('.seg-btn[aria-checked="true"]'));
 
   for (const b of $$('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === state.view));
 
@@ -599,12 +590,13 @@ function updateControls(list) {
 
   // 켜 둔 조건을 하나씩 끌 수 있는 표시
   const pills = [
+    ...(state.type !== 'all' ? [{ label: TYPES[state.type], aria: `${TYPES[state.type]}만 보기 끄기`, off: () => update({ type: 'all' }) }] : []),
     ...state.tags.map((t) => ({ label: `#${t}`, aria: `${t} 태그 거르기 끄기`, off: () => update({ tags: state.tags.filter((x) => x !== t) }) })),
     ...state.has.map((f) => ({ label: FLAGS[f], aria: `${FLAGS[f]} 거르기 끄기`, off: () => update({ has: state.has.filter((x) => x !== f) }) })),
   ];
   $('[data-active-filters]').replaceChildren(...pills.map((p) => el('button', { class: 'tag-pill', type: 'button', 'aria-label': p.aria, text: p.label, onclick: p.off })));
 
-  const n = state.tags.length + state.has.length;
+  const n = state.tags.length + state.has.length + (state.type !== 'all' ? 1 : 0);
   const fb = $('[data-filter-toggle]');
   fb.querySelector('[data-filter-count]').textContent = n ? String(n) : '';
   fb.classList.toggle('has-active', n > 0);
@@ -651,7 +643,25 @@ function renderFilters(list) {
     return b;
   }).filter(Boolean);
 
+  // 종류: 리포, 사이트 등 (하나만)
+  const typeBase = ENTRIES.filter((e) => matches(e, { ignore: 'type' }));
+  const typeBtns = Object.keys(TYPES).filter((t) => ENTRIES.some((e) => e.type === t)).map((t) => {
+    const on = state.type === t;
+    const b = el('button', { class: 'fchip', type: 'button', 'aria-pressed': String(on), dataset: { type: t } },
+      el('span', { text: TYPES[t] }), el('span', { class: 'fchip-count', text: String(typeBase.filter((e) => e.type === t).length) }));
+    b.addEventListener('click', () => update({ type: on ? 'all' : t }, { scroll: false }));
+    return b;
+  });
+  // 정렬: 휴대폰에서는 조절판의 정렬 칸을 숨기고 여기서 골라요.
+  const sortBtns = SORTS.map((k) => {
+    const b = el('button', { class: 'fchip', type: 'button', 'aria-pressed': String(state.sort === k), dataset: { sort: k }, text: SORT_LABELS[k] });
+    b.addEventListener('click', () => update({ sort: k }, { scroll: false }));
+    return b;
+  });
+
   panel.replaceChildren(
+    el('div', { class: 'fgroup fgroup-sort' }, el('p', { class: 'fgroup-title', text: '정렬' }), el('div', { class: 'fchips' }, sortBtns)),
+    typeBtns.length > 1 ? el('div', { class: 'fgroup' }, el('p', { class: 'fgroup-title', text: '종류' }), el('div', { class: 'fchips' }, typeBtns)) : null,
     el('div', { class: 'fgroup' }, el('p', { class: 'fgroup-title', text: '태그 (여러 개 고르면 모두 붙은 것만)' }), el('div', { class: 'fchips' }, tagBtns.length ? tagBtns : el('span', { class: 'fnone', text: '지금 결과에는 태그가 없어요' }))),
     flagBtns.length ? el('div', { class: 'fgroup' }, el('p', { class: 'fgroup-title', text: '상태' }), el('div', { class: 'fchips' }, flagBtns)) : null,
   );
@@ -711,54 +721,23 @@ function buildControls() {
     ev.preventDefault();
   });
 
-  // 종류 버튼: 실제로 있는 종류만
-  const seg = $('[data-types]');
-  const present = Object.keys(TYPES).filter((t) => ENTRIES.some((e) => e.type === t));
-  seg.append(el('span', { class: 'seg-indicator', 'aria-hidden': 'true' }));
-  for (const [id, name] of [['all', '전체'], ...present.map((t) => [t, TYPES[t]])]) {
-    const b = el('button', { class: 'seg-btn', type: 'button', role: 'radio', dataset: { type: id }, 'aria-checked': 'false', text: name });
-    b.addEventListener('click', () => update({ type: id }));
-    seg.append(b);
-  }
-  seg.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
-    const list = $$('.seg-btn', seg);
-    const i = list.indexOf(document.activeElement);
-    if (i === -1) return;
-    const next = list[(i + (ev.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length];
-    next.focus();
-    next.click();
-    ev.preventDefault();
-  });
-
   // 카드로 보기 / 목록으로 보기
   for (const b of $$('[data-view]')) b.addEventListener('click', () => update({ view: b.dataset.view }, { scroll: false }));
 
   // 더 거르기 판 열고 닫기
   const ft = $('[data-filter-toggle]');
   const panel = $('[data-filters]');
-  ft.addEventListener('click', () => {
-    const open = panel.hidden;
+  const setPanel = (open) => {
     panel.hidden = !open;
     ft.setAttribute('aria-expanded', String(open));
+  };
+  ft.addEventListener('click', () => setPanel(panel.hidden));
+  panel.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') { setPanel(false); ft.focus(); }
   });
-  if (state.tags.length || state.has.length) {
+  if (state.tags.length || state.has.length || state.type !== 'all') {
     panel.hidden = false;
     ft.setAttribute('aria-expanded', 'true');
-  }
-
-  // 하고 싶은 일로 찾기 (첫 화면)
-  const purpose = $('[data-purpose]');
-  for (const c of DATA.categories) {
-    if (!c.count) continue;
-    const tile = el('button', { class: 'ptile', type: 'button', style: { '--hue': c.hue ?? 200 }, dataset: { cat: c.id } },
-      el('span', { class: 'ptile-name', text: c.name }),
-      el('span', { class: 'ptile-count', text: `${c.count}` }));
-    tile.addEventListener('click', () => {
-      update({ cat: c.id }, { scroll: false });
-      requestAnimationFrame(() => scrollTo({ top: scrollToResults(), behavior: motionOK() ? 'smooth' : 'auto' }));
-    });
-    purpose.append(tile);
   }
 
   // 나란히 보기 담는 곳
@@ -813,12 +792,11 @@ function buildControls() {
   // 글꼴이 늦게 오거나 화면 크기가 바뀌면 칩 너비가 바뀌어서, 크기가 바뀔 때마다 다시 맞춰요.
   const realign = () => {
     moveIndicator($('[data-chip-indicator]'), $('.chip[aria-selected="true"]'));
-    moveIndicator($('.seg-indicator'), $('.seg-btn[aria-checked="true"]'));
   };
   window.addEventListener('resize', realign, { passive: true });
   if ('ResizeObserver' in window) {
     const ro = new ResizeObserver(() => requestAnimationFrame(realign));
-    for (const node of [...$$('.chip', chips), ...$$('.seg-btn', seg)]) ro.observe(node);
+    for (const node of $$('.chip', chips)) ro.observe(node);
   }
   document.fonts?.ready.then(realign);
   document.fonts?.addEventListener?.('loadingdone', realign);
@@ -842,28 +820,6 @@ function statusRow(m) {
   }[m.status] ?? '확인 못 함';
   const sub = m.status === 'skipped' ? '이 사이트는 자동 확인을 막아요' : m.checkedAt ? `${relativeDate(m.checkedAt)} 확인` : '';
   return [el('dt', { text: '링크 상태' }), el('dd', {}, el('span', { class: `status-dot ${m.status}`, text: label }), sub ? el('span', { class: 'status-sub', text: sub }) : null)];
-}
-
-/** 내 복사본(포크) 칸: 있으면 바로 열고, 없으면 포크하는 곳으로 */
-function forkSection(e) {
-  const f = e.meta?.fork;
-  if (!e.keep && f?.state !== 'have') return null;
-  let body;
-  if (f?.state === 'have') {
-    body = [
-      el('p', { class: 'd-text', text: '내 GitHub에 복사본이 있어요. 원본이 지워지거나 바뀌어도 여기서 볼 수 있어요.' }),
-      el('div', { class: 'd-actions' }, el('a', { class: 'btn btn-ghost', href: f.url, target: '_blank', rel: 'noopener noreferrer' }, svgIcon(ICON.fork), '내 복사본 열기')),
-    ];
-  } else {
-    const msg = !DATA.online || f?.state === 'unknown'
-      ? '복사본을 남기기로 한 자료예요. 있는지는 배포할 때 확인해요.'
-      : '복사본을 남기기로 했는데 아직 없어요. GitHub에서 포크해 두면 다음 배포 때 여기에 저절로 연결돼요.';
-    body = [
-      el('p', { class: 'd-text', text: msg }),
-      e.repo ? el('div', { class: 'd-actions' }, el('a', { class: 'btn btn-ghost', href: `https://github.com/${e.repo}/fork`, target: '_blank', rel: 'noopener noreferrer' }, svgIcon(ICON.fork), 'GitHub에서 포크하기')) : null,
-    ];
-  }
-  return el('section', { class: 'd-section d-fork' }, el('h3', { class: 'd-label', text: '내 복사본' }), ...body);
 }
 
 /** 같은 분류의 다른 자료: 다른 점을 바로 비교해 볼 수 있게 */
@@ -931,6 +887,7 @@ function sheetContent(e) {
       el('a', { class: 'btn btn-primary', href: e.url, target: '_blank', rel: 'noopener noreferrer' }, svgIcon(ICON.external), '열기'),
       copyBtn,
       archiveUrl ? el('a', { class: 'btn btn-ghost', href: archiveUrl, target: '_blank', rel: 'noopener noreferrer' }, svgIcon(ICON.archive), '보관본') : null,
+      typeof m?.fork === 'string' ? el('a', { class: 'btn btn-ghost', href: m.fork, target: '_blank', rel: 'noopener noreferrer' }, svgIcon(ICON.fork), '내 복사본') : null,
       pickBtn,
     ),
     e.difference ? el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '비슷한 것과 다른 점' }), el('p', { class: 'd-text', text: e.difference })) : null,
@@ -938,7 +895,6 @@ function sheetContent(e) {
     e.detail ? el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '자세한 설명' }), el('p', { class: 'd-text d-muted', text: e.detail })) : null,
     e.note ? el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '직접 쓴 메모' }), el('blockquote', { class: 'd-note', text: e.note })) : null,
     e.details ? el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '더 적어 둔 것' }), el('p', { class: 'd-text d-details', text: e.details })) : null,
-    forkSection(e),
     siblingsSection(e),
     el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '태그' }), el('div', { class: 'd-tags' }, tagButtons)),
     el('section', { class: 'd-section' }, el('h3', { class: 'd-label', text: '정보' }), meta),

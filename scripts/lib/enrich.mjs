@@ -94,32 +94,47 @@ async function githubMeta(repo, token) {
   }
 }
 
+/** 주인 계정에 있는 포크 이름을 모두 가져와요. (리포 목록에는 원본이 안 나와서 이름만 모아요) */
+async function forkNames(owner, headers) {
+  const names = new Set();
+  for (let page = 1; page <= 20; page += 1) {
+    const res = await fetchWithTimeout(`https://api.github.com/users/${owner}/repos?type=owner&per_page=100&page=${page}`, { headers });
+    if (!res.ok) return null;
+    const list = await res.json();
+    for (const r of list) if (r.fork) names.add(r.name.toLowerCase());
+    if (list.length < 100) break;
+  }
+  return names;
+}
+
 /**
- * keep: true 자료의 내 복사본(포크)이 있는지 봐요.
- * 포크 이름은 자료 파일 이름(id) 또는 원본 리포 이름, 둘 중 하나면 찾아요.
- * @returns {Promise<{state: 'have'|'missing'|'unknown', url?: string}>}
+ * 주인 계정에 포크(복사본)가 있는 리포 자료를 찾아요. 따로 표시할 필요 없이, 있으면 연결만 해요.
+ * 포크 이름이 자료 파일 이름(id)이나 원본 리포 이름과 같고, 원본이 맞을 때만 연결해요.
+ * @returns {Promise<Record<string, string>>} id → 내 포크 주소
  */
-export async function findFork(upstream, { owner, id, token }) {
+export async function findForks(entries, { owner, token }) {
   const headers = { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' };
   if (token) headers.authorization = `Bearer ${token}`;
-  const names = [...new Set([id, upstream.split('/')[1]])];
-  let unknown = false;
-  for (const name of names) {
-    try {
-      const res = await fetchWithTimeout(`https://api.github.com/repos/${owner}/${name}`, { headers });
-      if (res.status === 404) continue;
-      if (!res.ok) { unknown = true; continue; }
-      const j = await res.json();
-      const parent = (j.parent?.full_name || '').toLowerCase();
-      const source = (j.source?.full_name || '').toLowerCase();
-      if (j.fork && (parent === upstream.toLowerCase() || source === upstream.toLowerCase())) {
-        return { state: 'have', url: j.html_url };
+  const out = {};
+  if (!owner) return out;
+  const names = await forkNames(owner, headers).catch(() => null);
+  if (!names?.size) return out;
+  for (const e of entries) {
+    if (!e.repo) continue;
+    const candidates = [...new Set([e.id, e.repo.split('/')[1]].map((n) => n.toLowerCase()))].filter((n) => names.has(n));
+    for (const name of candidates) {
+      try {
+        const res = await fetchWithTimeout(`https://api.github.com/repos/${owner}/${name}`, { headers });
+        if (!res.ok) continue;
+        const j = await res.json();
+        const ups = [j.parent?.full_name, j.source?.full_name].filter(Boolean).map((x) => x.toLowerCase());
+        if (j.fork && ups.includes(e.repo.toLowerCase())) { out[e.id] = j.html_url; break; }
+      } catch {
+        /* 못 찾으면 연결하지 않아요 */
       }
-    } catch {
-      unknown = true;
     }
   }
-  return { state: unknown ? 'unknown' : 'missing' };
+  return out;
 }
 
 /**
@@ -138,10 +153,6 @@ export async function enrich(entries, { token = process.env.GITHUB_TOKEN, owner 
     } else {
       info = await checkUrl(e.url);
     }
-    if (e.keep && e.repo && owner) {
-      // 원본이 옮겨졌으면 옮겨진 이름으로 찾아요.
-      info.fork = await findFork(info.movedTo || e.repo, { owner, id: e.id, token });
-    }
     if (info.status === 'dead' && !e.archive) {
       const wb = await waybackFor(e.url);
       if (wb) info.wayback = wb;
@@ -151,12 +162,9 @@ export async function enrich(entries, { token = process.env.GITHUB_TOKEN, owner 
   const meta = Object.fromEntries(results);
   const count = (s) => Object.values(meta).filter((m) => m.status === s).length;
   log(`링크 확인: 열림 ${count('ok')}, 끊김 ${count('dead')}, 확인 못 함 ${count('unknown')}, 건너뜀 ${count('skipped')}`);
-  const forks = entries.filter((e) => e.keep);
-  if (forks.length) {
-    const have = forks.filter((e) => meta[e.id]?.fork?.state === 'have').length;
-    log(`복사본(포크): 남길 자료 ${forks.length}개 중 ${have}개 있음`);
-    for (const e of forks) if (meta[e.id]?.fork?.state === 'missing') log(`  복사본 없음: entries/${e.id}.md → https://github.com/${e.repo}/fork`);
-  }
+  const forks = await findForks(entries, { owner, token }).catch(() => ({}));
+  for (const [id, url] of Object.entries(forks)) meta[id].fork = url;
+  log(`내 복사본(포크) 연결: ${Object.keys(forks).length}개`);
   for (const [id, m] of Object.entries(meta)) {
     if (m.status === 'dead') log(`  끊김: entries/${id}.md (${m.http})${m.wayback ? ` 보관본 ${m.wayback}` : ''}`);
   }

@@ -60,8 +60,9 @@ test('잘못된 칸을 잡는다', () => {
     [{ ...ok, difference: '가'.repeat(91) }, '너무 길어요'],
     [{ ...ok, difference: ok.summary }, '"summary"와 "difference" 칸이 같아요'],
     [{ ...ok, detail: ok.summary }, '"summary"와 "detail" 칸이 같아요'],
-    [{ ...ok, keep: 'yes' }, 'true 또는 false'],
-    [{ ...ok, type: 'site', url: 'https://example.com', keep: true }, '리포(type: repo)에만'],
+    [{ ...ok, summary: 'React로 화면을 만들게 해 주는 코드' }, '설명 없는 영어'],
+    [{ ...ok, difference: 'SVG와 WebGL로 그려요. 가장 가벼워요.' }, '설명 없는 영어'],
+    [{ ...ok, keep: true }, '모르는 칸'],
   ];
   for (const [data, expected] of cases) {
     const r = checkEntry('example', data, opts);
@@ -69,11 +70,11 @@ test('잘못된 칸을 잡는다', () => {
   }
 });
 
-test('쉬운 말 검사는 영어 낱말 안의 글자를 잘못 잡지 않는다', () => {
-  // "rapid"나 "CLIP" 안의 글자는 어려운 말 "API", "CLI"가 아니에요.
-  const r = checkEntry('example', { ...ok, summary: 'rapid 하게 그림을 그리게 해 주는 도구' }, opts);
+test('쉬운 말 검사는 2D, 3D와 허용된 이름은 막지 않는다', () => {
+  const r = checkEntry('example', { ...ok, summary: '3D 그림과 2D 그림을 그리게 해 주는 도구' }, opts);
   assert.deepEqual(r.errors, []);
-  assert.deepEqual(checkEntry('example', { ...ok, keep: true }, opts).errors, []);
+  // 쉬운 영어 이름 목록에 있는 이름, 자료 이름에 들어 있는 낱말은 써도 돼요.
+  assert.deepEqual(checkEntry('example', { ...ok, title: 'Hermes WebUI', summary: 'Hermes AI 비서를 GIF처럼 가볍게 쓰게 해 주는 화면' }, opts).errors, []);
 });
 
 test('GitHub 리포 주소를 나눈다', () => {
